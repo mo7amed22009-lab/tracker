@@ -48,6 +48,9 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <div id="info"></div><div id="pc"></div><b id="streak"></b>
 <h2>الصلاة والأذكار والصيام</h2><div class="g" id="checks"></div><small>دوسة: ☑، دوستين: ✗، تلاتة: فاضي</small>
 <div class="row"><span>خط القراءة</span><span><button id="fm" aria-label="تصغير الخط">−</button> <button id="fp" aria-label="تكبير الخط">+</button></span></div>
+<h2>مواقيت الصلاة</h2>
+<div class="row"><select id="city" aria-label="المدينة"><option value="">اختار مدينتك</option></select><button id="loc">حدد مكاني</button></div>
+<div id="times" class="g"></div><small id="pmsg">اختار المدينة عشان يوصلك إشعار الأذان.</small>
 <h2>أذكار الصباح والمساء</h2>
 <details><summary>أذكار الصباح</summary><div id="am"></div></details>
 <details><summary>أذكار المساء</summary><div id="pm"></div></details>
@@ -138,4 +141,15 @@ function clock(){$('tm').textContent=T?'وقّف واحسب':'ابدأ';$('sub')
 const x=T?Math.floor((Date.now()-T.t)/1000):0,z=v=>String(v).padStart(2,'0');$('clock').textContent=(x>=3600?Math.floor(x/3600)+':':'')+z(Math.floor(x/60)%60)+':'+z(x%60)}
 $('tm').onclick=()=>{if(!T)T={t:Date.now(),j:+$('sub').value};else{const i=Math.min(D.length-1,Math.max(0,today())),e=get(i);e.n[T.j]=+((+e.n[T.j]||0)+(Date.now()-T.t)/36e5).toFixed(2);S.d[iso(i)]=e;save();T=null;day()}store('timer',JSON.stringify(T));clock()};
 setInterval(clock,1000);clock();stats();
+let cities=[],here=null;try{here=JSON.parse(load('here'))}catch(e){}
+async function times(){const c=cities.find(x=>x.id==load('city'));if(!c){$('times').textContent='';return}const p=here||c;
+try{const r=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lng}&method=${c.m}`)).json(),T=r.data.timings;
+$('times').innerHTML=Object.entries({Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'}).map(([k,n])=>`<div class="z">${n}<br><b>${T[k].slice(0,5)}</b></div>`).join('');
+$('pmsg').textContent=(here?'المواقيت حسب مكانك، وإشعار الأذان بتوقيت ':'المواقيت وإشعار الأذان بتوقيت ')+c.n}catch(e){$('pmsg').textContent='المواقيت محملتش. اتأكد من النت.'}}
+function pick(id){store('city',id);$('city').value=id;OneSignalDeferred.push(o=>{id?o.User.addTag('city',id):o.User.removeTag('city')});times()}
+$('city').onchange=()=>{here=null;store('here','null');pick($('city').value)};
+$('loc').onclick=()=>{if(!cities.length||!navigator.geolocation){$('pmsg').textContent='اختار المدينة من القايمة.';return}$('pmsg').textContent='بيحدد مكانك...';
+navigator.geolocation.getCurrentPosition(g=>{here={lat:g.coords.latitude,lng:g.coords.longitude};store('here',JSON.stringify(here));
+const d=c=>(c.lat-here.lat)**2+((c.lng-here.lng)*Math.cos(here.lat*Math.PI/180))**2;pick([...cities].sort((a,b)=>d(a)-d(b))[0].id)},()=>{$('pmsg').textContent='مقدرتش أحدد المكان. اختار المدينة من القايمة.'})};
+fetch('cities.json').then(r=>r.json()).then(L=>{cities=L;L.forEach(c=>$('city').add(new Option(c.n,c.id)));const id=load('city');if(id)pick(id)}).catch(()=>{$('pmsg').textContent='قايمة المدن محملتش.'});
 </script></body></html>
