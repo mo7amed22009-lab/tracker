@@ -1,0 +1,32 @@
+name: adhan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 0 * * *"
+      timezone: "Africa/Cairo"
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KEY: ${{ secrets.ONESIGNAL_KEY }}
+        run: |
+          D=$(TZ=Africa/Cairo date +%d-%m-%Y)
+          jq -r '.[] | "\(.id) \(.lat) \(.lng) \(.m)"' cities.json | while read ID LAT LNG M; do
+            DATA=$(curl -sS --retry 3 "https://api.aladhan.com/v1/timings/$D?latitude=$LAT&longitude=$LNG&method=$M&iso8601=true")
+            for P in Fajr:الفجر Dhuhr:الظهر Asr:العصر Maghrib:المغرب Isha:العشاء; do
+              T=$(echo "$DATA" | jq -er ".data.timings.${P%:*}") || continue
+              [ "$(date -d "$T" +%s)" -gt "$(date +%s)" ] || continue
+              AT=$(date -u -d "$T" "+%Y-%m-%d %H:%M:%S GMT+0000")
+              U=$(echo "$D-$ID-${P%:*}" | md5sum)
+              U="${U:0:8}-${U:8:4}-4${U:13:3}-a${U:17:3}-${U:20:12}"
+              CODE=$(curl -sS -o res.json -w '%{http_code}' https://api.onesignal.com/notifications \
+                -H "Authorization: Key $KEY" \
+                -H "Content-Type: application/json" \
+                -d "{\"app_id\":\"5b009680-68ea-4837-b3e4-9010488aedd6\",\"target_channel\":\"push\",\"idempotency_key\":\"$U\",\"filters\":[{\"field\":\"tag\",\"key\":\"city\",\"relation\":\"=\",\"value\":\"$ID\"}],\"send_after\":\"$AT\",\"ttl\":1800,\"contents\":{\"en\":\"حان الآن موعد أذان ${P#*:} 🕌\"}}")
+              echo "$ID ${P%:*} $AT $CODE $(cat res.json)"
+              [ "$CODE" = 200 ] || exit 1
+              sleep 0.2
+            done
+          done
