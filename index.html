@@ -29,6 +29,10 @@ summary{cursor:pointer;background:var(--card);border:2px solid #8b5cf666;border-
 #sura{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid #8b5cf666;border-radius:8px;padding:8px}
 #ayat{font:22px/2.6 "Amiri Quran",serif;background:var(--card);border-radius:10px;padding:12px;margin:8px 0;text-align:justify}
 #ayat:empty{display:none}
+:root{--rbg:#f7f0dc;--rink:#2b2418;--rline:#e0d3b0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rbg:#1d1a14;--rink:#e8dcc0;--rline:#3d3625}}
+:root[data-theme=dark]{--rbg:#1d1a14;--rink:#e8dcc0;--rline:#3d3625}
+.z,#ayat{background:var(--rbg);color:var(--rink);border:1px solid var(--rline)}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
