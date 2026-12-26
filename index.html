@@ -33,6 +33,10 @@ summary{cursor:pointer;background:var(--card);border:2px solid #8b5cf666;border-
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rbg:#1d1a14;--rink:#e8dcc0;--rline:#3d3625}}
 :root[data-theme=dark]{--rbg:#1d1a14;--rink:#e8dcc0;--rline:#3d3625}
 .z,#ayat{background:var(--rbg);color:var(--rink);border:1px solid var(--rline)}
+select{font:inherit;color:var(--ink);background:var(--card);border:2px solid #8b5cf666;border-radius:8px;padding:8px}
+audio{width:100%;margin-top:8px}.z p{font-size:calc(18px*var(--fs,1))}#ayat{font-size:calc(22px*var(--fs,1))}
+#ayat span{cursor:pointer}#ayat span.mk{background:#f59e0b55;border-radius:6px}
+#wk{display:flex;gap:6px;height:130px;align-items:flex-end}#wk div{flex:1;text-align:center;font-size:12px}#wk i{display:block;background:var(--a);border-radius:6px 6px 0 0;min-height:2px}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -41,15 +45,18 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 </script>
 </head><body><main>
 <div class="row"><button id="prev">السابق</button><input type="date" id="dt" min="2026-12-27" max="2027-06-30" aria-label="التاريخ"><button id="next">التالي</button></div>
-<div id="info"></div><div id="pc"></div>
+<div id="info"></div><div id="pc"></div><b id="streak"></b>
 <h2>الصلاة والأذكار والصيام</h2><div class="g" id="checks"></div><small>دوسة: ☑، دوستين: ✗، تلاتة: فاضي</small>
+<div class="row"><span>خط القراءة</span><span><button id="fm" aria-label="تصغير الخط">−</button> <button id="fp" aria-label="تكبير الخط">+</button></span></div>
 <h2>أذكار الصباح والمساء</h2>
 <details><summary>أذكار الصباح</summary><div id="am"></div></details>
 <details><summary>أذكار المساء</summary><div id="pm"></div></details>
 <h2>المصحف</h2>
-<details id="mushaf"><summary>قراءة القرآن</summary><select id="sura" aria-label="السورة"></select><small id="qmsg"></small><div id="ayat"></div></details>
+<details id="mushaf"><summary>قراءة القرآن</summary><select id="sura" aria-label="السورة"></select><div class="row"><button id="gomark">روح للعلامة</button><small>دوس على آية تحفظ مكانك</small></div><audio id="au" controls preload="none" aria-label="تلاوة الشيخ ياسر الدوسري"></audio><small id="amsg">بصوت الشيخ ياسر الدوسري</small><small id="qmsg"></small><div id="ayat"></div></details>
 <h2>ورد القرآن وساعات المذاكرة</h2><div id="nums"></div>
 <textarea id="note" rows="2" placeholder="ملاحظات" aria-label="ملاحظات"></textarea>
+<h2>مؤقت المذاكرة</h2><div class="row"><select id="sub" aria-label="المادة"></select><b id="clock">00:00</b><button id="tm">ابدأ</button></div>
+<h2>آخر 7 أيام</h2><div id="wk"></div>
 <h2>الملخص</h2><div id="sum"></div>
 <h2>الأهداف</h2><div id="goals"></div>
 <h2>نسخة احتياطية</h2><textarea id="bk" rows="3" aria-label="نص النسخة الاحتياطية"></textarea>
@@ -70,7 +77,7 @@ function edit(f){const e=get(cur);f(e);S.d[iso(cur)]=e;save();stats()}
 function checks(){const e=get(cur);$('checks').innerHTML='';C.forEach((n,j)=>{const b=document.createElement('button'),v=e.c[j]||0;b.textContent=n+(v==1?' ☑':v==2?' ✗':' ☐');b.className=['','on','no'][v];
 b.onclick=()=>{edit(x=>x.c[j]=(v+1)%3);checks()};$('checks').append(b)})}
 function field(box,label,val,set){const l=document.createElement('label');l.className='row';l.textContent=label;const x=document.createElement('input');x.type='number';x.min=0;x.step='any';x.inputMode='decimal';x.value=val??'';x.oninput=()=>set(x.value);l.append(x);box.append(l)}
-function stats(){$('pc').textContent=Math.round(score(cur)*100)+'%';
+function stats(){extra();$('pc').textContent=Math.round(score(cur)*100)+'%';
 const M={},tot=Array(7).fill(0);let all={p:0,a:0,f:0,s:0,n:0};
 D.forEach((_,i)=>{const e=get(i),m=iso(i).slice(0,7),r=M[m]||(M[m]={p:0,a:0,f:0,s:0,n:0});
 for(const t of[r,all]){t.p+=[1,4,5,7,8].filter(j=>e.c[j]==1).length;t.a+=[3,6].filter(j=>e.c[j]==1).length;t.f+=e.c[0]==1;t.s+=score(i);t.n++}
@@ -99,15 +106,36 @@ $('dt').onchange=()=>{const i=(Date.parse($('dt').value)-start)/DAY;if(!isNaN(i)
 $('note').oninput=()=>edit(e=>e.t=$('note').value);
 $('exp').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select()};
 $('imp').onclick=()=>{try{const x=JSON.parse($('bk').value);if(!x.d||!x.g)throw 0;S=x;save();goals();day();$('msg').textContent='البيانات رجعت.'}catch(e){$('msg').textContent='النص مش كامل. الصق النسخة كلها وجرب تاني.'}};
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4-start)/DAY);
+function extra(){const full=i=>[1,3,4,5,6,7,8].every(j=>get(i).c[j]==1),t=Math.min(today(),D.length-1);let i=full(t)?t:t-1,k=0;
+while(i>=0&&full(i)){k++;i--}$('streak').textContent='🔥 أيام متتالية: '+k;
+$('wk').innerHTML='';for(let j=Math.max(0,t-6);j<=t;j++){const p=Math.round(score(j)*100),d=document.createElement('div');d.innerHTML=`${p}%<i style="height:${p*.8}px"></i>${new Date(start+j*DAY).toLocaleDateString('ar-EG',{weekday:'short',timeZone:'UTC'})}`;$('wk').append(d)}}
 goals();day();
 const API='https://api.alquran.cloud/v1/surah';
 const getJSON=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return(await r.json()).data};
 let want=1;try{want=+localStorage.getItem('sura')||1}catch(e){}
-async function sura(n){want=n;try{localStorage.setItem('sura',n)}catch(e){}$('ayat').textContent='';$('qmsg').textContent='بيحمّل...';
-try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;$('ayat').textContent=d.ayahs.map(a=>a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾').join(' ');$('qmsg').textContent=''}
+async function sura(n){want=n;audio(n);try{localStorage.setItem('sura',n)}catch(e){}$('ayat').textContent='';$('qmsg').textContent='بيحمّل...';
+try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;d.ayahs.forEach(a=>{const x=document.createElement('span');x.textContent=a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾ ';x.dataset.a=a.numberInSurah;x.onclick=()=>{mark={s:n,a:a.numberInSurah};store('mark',JSON.stringify(mark));paint()};$('ayat').append(x)});$('qmsg').textContent='';paint();if(jump){jump=false;$('ayat').querySelector('.mk')?.scrollIntoView({block:'center'})}}
 catch(e){if(n==want)$('qmsg').textContent='السورة محملتش. اتأكد من النت واختارها تاني.'}}
 async function mushaf(){if(!$('mushaf').open||$('sura').length)return;$('qmsg').textContent='بيحمّل...';
 try{const L=await getJSON(API);if($('sura').length)return;L.forEach(x=>$('sura').add(new Option(x.number+'. '+x.name,x.number)));$('sura').value=want;sura(want)}
 catch(e){$('qmsg').textContent='المصحف محملش. اتأكد من النت واقفل القسم وافتحه تاني.'}}
 $('mushaf').ontoggle=mushaf;$('sura').onchange=()=>sura(+$('sura').value);
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let mark=null,jump=false;try{mark=JSON.parse(load('mark'))}catch(e){}
+function paint(){for(const x of $('ayat').children)x.className=mark&&mark.s==want&&mark.a==x.dataset.a?'mk':''}
+$('gomark').onclick=()=>{if(!mark||!$('sura').length){$('qmsg').textContent=mark?'استنى المصحف يحمّل.':'لسه محطتش علامة.';return}jump=true;$('sura').value=mark.s;sura(mark.s)};
+let server;
+async function audio(n){const au=$('au');au.pause();au.removeAttribute('src');au.load();
+try{if(!server){const r=await(await fetch('https://mp3quran.net/api/v3/reciters?language=ar')).json();server=r.reciters.find(x=>x.name.includes('ياسر الدوسري')).moshaf[0].server}
+if(n==want){au.src=server+String(n).padStart(3,'0')+'.mp3';$('amsg').textContent='بصوت الشيخ ياسر الدوسري'}}catch(e){$('amsg').textContent='التلاوة محملتش. اختار السورة تاني.'}}
+let fs=+load('fs')||1;
+const size=d=>{fs=Math.min(1.8,Math.max(.8,fs+d));document.body.style.setProperty('--fs',fs);store('fs',fs)};
+$('fm').onclick=()=>size(-.1);$('fp').onclick=()=>size(.1);size(0);
+N.slice(1).forEach((n,j)=>$('sub').add(new Option(n,j+1)));
+let T=null;try{T=JSON.parse(load('timer'))}catch(e){}
+function clock(){$('tm').textContent=T?'وقّف واحسب':'ابدأ';$('sub').disabled=!!T;if(T)$('sub').value=T.j;
+const x=T?Math.floor((Date.now()-T.t)/1000):0,z=v=>String(v).padStart(2,'0');$('clock').textContent=(x>=3600?Math.floor(x/3600)+':':'')+z(Math.floor(x/60)%60)+':'+z(x%60)}
+$('tm').onclick=()=>{if(!T)T={t:Date.now(),j:+$('sub').value};else{const i=Math.min(D.length-1,Math.max(0,today())),e=get(i);e.n[T.j]=+((+e.n[T.j]||0)+(Date.now()-T.t)/36e5).toFixed(2);S.d[iso(i)]=e;save();T=null;day()}store('timer',JSON.stringify(T));clock()};
+setInterval(clock,1000);clock();stats();
 </script></body></html>
