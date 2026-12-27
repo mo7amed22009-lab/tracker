@@ -85,7 +85,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <h2>التزامك</h2><p id="streak"></p><label class="row" id="exrow" hidden>يوم عذر (الصلاة والصيام والقراءة مش محسوبين)<input type="checkbox" id="excuse"></label>
 <h2>الامتحانات</h2><div id="ex"></div><div class="row"><input id="exn" placeholder="المادة"><input type="date" id="exd" aria-label="تاريخ الامتحان"><button id="exa">ضيف</button></div>
 <h2>الدروس والواجبات</h2><div id="td"></div><div class="row"><input id="tdn" placeholder="درس أو واجب"><button id="tda">ضيف</button></div>
-<h2>القضاء اللي عليك</h2><div id="qd"></div>
+<div id="qdbox" hidden><h2>القضاء اللي عليك</h2><div id="qd"></div></div>
 <h2>من غير نت</h2><button id="off">حمّل المصحف للاستخدام من غير نت</button><p><small id="offmsg">اعملها مرة واحدة والنت شغال. صوت القرآن والإشعارات محتاجين نت.</small></p>
 </div>
 
@@ -248,6 +248,6 @@ await put(API,L.map(x=>({number:x.number,name:x.name})));for(const x of L)await 
 for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);await c.addAll([...t.matchAll(/url\((https:[^)]+)\)/g)].map(x=>x[1]))}
 m.textContent='تمام، المصحف بقى متحفظ على الموبايل ✅'}catch(e){m.textContent='التحميل مكملش. اتأكد من النت وجرب تاني.'}};
 try{q('sex').value=localStorage.getItem('sex')||''}catch(e){}
-const sx=()=>{q('exrow').hidden=q('sex').value!='f'};q('sex').onchange=()=>{try{localStorage.setItem('sex',q('sex').value)}catch(e){}sx();stats()};sx();lists();day()})();
+const sx=()=>{q('exrow').hidden=q('qdbox').hidden=q('sex').value!='f'};q('sex').onchange=()=>{try{localStorage.setItem('sex',q('sex').value)}catch(e){}sx();stats()};sx();lists();day()})();
 </script>
 </body></html>
