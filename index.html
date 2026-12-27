@@ -58,7 +58,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <details><summary>أذكار الصباح</summary><div id="am"></div></details>
 <details><summary>أذكار المساء</summary><div id="pm"></div></details>
 <h2>المصحف</h2>
-<details id="mushaf"><summary>قراءة القرآن</summary><select id="sura" aria-label="السورة"></select><div class="row"><button id="gomark">روح للعلامة</button><small>دوس على آية تحفظ مكانك</small></div><audio id="au" controls preload="none" aria-label="تلاوة الشيخ ياسر الدوسري"></audio><small id="amsg">بصوت الشيخ ياسر الدوسري</small><small id="qmsg"></small><div id="ayat"></div></details>
+<details id="mushaf"><summary>قراءة القرآن</summary><select id="sura" aria-label="السورة"></select><div class="row"><button id="gomark">روح للعلامة</button><small>دوس على آية تحفظ مكانك</small></div><select id="qari" aria-label="القارئ"></select><audio id="au" controls preload="none" aria-label="تلاوة السورة"></audio><small id="amsg"></small><small id="qmsg"></small><div id="ayat"></div></details>
 <h2>ورد القرآن وساعات المذاكرة</h2><div id="nums"></div>
 <textarea id="note" rows="2" placeholder="ملاحظات" aria-label="ملاحظات"></textarea>
 <h2>مؤقت المذاكرة</h2><div class="row"><select id="sub" aria-label="المادة"></select><b id="clock">00:00</b><button id="tm">ابدأ</button></div>
@@ -131,10 +131,13 @@ const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},store=(
 let mark=null,jump=false;try{mark=JSON.parse(load('mark'))}catch(e){}
 function paint(){for(const x of $('ayat').children)x.className=mark&&mark.s==want&&mark.a==x.dataset.a?'mk':''}
 $('gomark').onclick=()=>{if(!mark||!$('sura').length){$('qmsg').textContent=mark?'استنى المصحف يحمّل.':'لسه محطتش علامة.';return}jump=true;$('sura').value=mark.s;sura(mark.s)};
-let server;
+let qurra;
+const getQurra=()=>qurra||(qurra=fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then(r=>{
+const L=r.reciters.map(x=>{const m=x.moshaf.filter(m=>m.surah_total==114),h=m.find(m=>m.name.includes('حفص'))||m[0];return h&&{id:x.id,name:x.name+(h.name.includes('حفص')?'':' ('+h.name+')'),server:h.server}}).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+L.forEach(q=>$('qari').add(new Option(q.name,q.id)));const d=L.find(q=>q.id==load('qari'))||L.find(q=>q.name.includes('ياسر الدوسري'))||L[0];$('qari').value=d.id;return L}).catch(e=>{qurra=null;throw e}));
 async function audio(n){const au=$('au');au.pause();au.removeAttribute('src');au.load();
-try{if(!server){const r=await(await fetch('https://mp3quran.net/api/v3/reciters?language=ar')).json();server=r.reciters.find(x=>x.name.includes('ياسر الدوسري')).moshaf[0].server}
-if(n==want){au.src=server+String(n).padStart(3,'0')+'.mp3';$('amsg').textContent='بصوت الشيخ ياسر الدوسري'}}catch(e){$('amsg').textContent='التلاوة محملتش. اختار السورة تاني.'}}
+try{const q=(await getQurra()).find(x=>x.id==$('qari').value);if(n==want){au.src=q.server+String(n).padStart(3,'0')+'.mp3';$('amsg').textContent=''}}catch(e){$('amsg').textContent='التلاوة محملتش. اختار السورة تاني.'}}
+$('qari').onchange=()=>{store('qari',$('qari').value);audio(want)};
 let fs=+load('fs')||1;
 const size=d=>{fs=Math.min(1.8,Math.max(.8,fs+d));document.body.style.setProperty('--fs',fs);store('fs',fs)};
 $('fm').onclick=()=>size(-.1);$('fp').onclick=()=>size(.1);size(0);
