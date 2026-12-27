@@ -37,6 +37,19 @@ select{font:inherit;color:var(--ink);background:var(--card);border:2px solid #8b
 audio{width:100%;margin-top:8px}.z p{font-size:calc(18px*var(--fs,1))}#ayat{font-size:calc(22px*var(--fs,1))}
 #ayat span{cursor:pointer}#ayat span.mk{background:#f59e0b55;border-radius:6px}
 #wk{display:flex;gap:6px;height:130px;align-items:flex-end}#wk div{flex:1;text-align:center;font-size:12px}#wk i{display:block;background:var(--a);border-radius:6px 6px 0 0;min-height:2px}
+
+:root{--bg:#f6f4ef;--card:#fff;--ink:#22302b;--mut:#66736d;--line:#ddd8cc;--a:#2f6b55;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121614;--card:#1b211e;--ink:#e6ebe7;--mut:#9aa8a1;--line:#2f3a35;--a:#7fc4a5;--on:#0e1a15}}
+:root[data-theme=dark]{--bg:#121614;--card:#1b211e;--ink:#e6ebe7;--mut:#9aa8a1;--line:#2f3a35;--a:#7fc4a5;--on:#0e1a15}
+body{background:var(--bg)}
+h2{background:none;color:var(--a);border-radius:0;border-bottom:2px solid var(--line);padding:4px 0}
+button,#checks button.on{background:var(--a);color:var(--on)}
+input,textarea,select,#sura,summary,#checks button{border:1px solid var(--line)}input:focus,textarea:focus{border-color:var(--a)}
+#pc{background:var(--a);color:var(--on)}#sum p{border-inline-start-color:var(--a)}
+#au{position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+#ayat span.rd{background:#e9b94966;border-radius:6px}
+body{background:color-mix(in srgb,var(--a) 9%,var(--bg))}h2{color:color-mix(in srgb,var(--a) 55%,var(--ink))}
+#clr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#clr button{width:36px;height:36px;border-radius:50%;padding:0;border:2px solid var(--card)}#clr input{width:52px;height:40px;padding:2px}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -44,6 +57,7 @@ window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b009680-68ea-4837-b3e4-9010488aedd6",serviceWorkerPath:"tracker/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/tracker/"},notifyButton:{enable:true}})});
 </script>
 </head><body><main>
+<label class="row">إنت ولد ولا بنت؟<select id="sex"><option value="">اختار</option><option value="m">ولد</option><option value="f">بنت</option></select></label>
 <div class="row"><button id="prev">السابق</button><input type="date" id="dt" min="2026-12-27" max="2027-06-30" aria-label="التاريخ"><button id="next">التالي</button></div>
 <div id="info"></div><div id="pc"></div><b id="streak"></b>
 <h2>الصلاة والأذكار والصيام</h2><div class="g" id="checks"></div><small>دوسة: ☑، دوستين: ✗، تلاتة: فاضي</small>
@@ -67,6 +81,36 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <h2>الأهداف</h2><div id="goals"></div>
 <h2>نسخة احتياطية</h2><textarea id="bk" rows="3" aria-label="نص النسخة الاحتياطية"></textarea>
 <div class="row"><button id="exp">اعرض بياناتي للنسخ</button><button id="imp">استرجع من النص</button></div><small id="msg">بياناتك محفوظة على الجهاز ده بس.</small>
+<div id="more">
+<h2>التزامك</h2><p id="streak"></p><label class="row" id="exrow" hidden>يوم عذر (الصلاة والصيام والقراءة مش محسوبين)<input type="checkbox" id="excuse"></label>
+<h2>الامتحانات</h2><div id="ex"></div><div class="row"><input id="exn" placeholder="المادة"><input type="date" id="exd" aria-label="تاريخ الامتحان"><button id="exa">ضيف</button></div>
+<h2>الدروس والواجبات</h2><div id="td"></div><div class="row"><input id="tdn" placeholder="درس أو واجب"><button id="tda">ضيف</button></div>
+<h2>القضاء اللي عليك</h2><div id="qd"></div>
+<h2>من غير نت</h2><button id="off">حمّل المصحف للاستخدام من غير نت</button><p><small id="offmsg">اعملها مرة واحدة والنت شغال. صوت القرآن والإشعارات محتاجين نت.</small></p>
+</div>
+
+<h2>لون الموقع</h2><div id="clr"></div>
+<script>
+(()=>{const box=document.getElementById('clr'),root=document.documentElement.style;
+const pick=c=>{if(!c){root.removeProperty('--a');root.removeProperty('--on')}else{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);
+root.setProperty('--a',c);root.setProperty('--on',.2126*r+.7152*g+.0722*b>.18?'#000000':'#ffffff')}try{localStorage.setItem('color',c)}catch(e){}};
+[['#2f6b55','أخضر'],['#1d4ed8','أزرق'],['#0e7490','تركواز'],['#7c3aed','بنفسجي'],['#db2777','بينك'],['#dc2626','أحمر'],['#ea580c','برتقالي'],['#eab308','أصفر'],['#92400e','بني'],['#475569','رمادي']].forEach(([c,n])=>{const x=document.createElement('button');x.style.background=c;x.title=n;x.setAttribute('aria-label',n);x.onclick=()=>{pick(c);i.value=c};box.append(x)});
+const i=document.createElement('input');i.type='color';i.setAttribute('aria-label','لون تاني');i.oninput=()=>pick(i.value);box.append(i);
+let c='';try{c=localStorage.getItem('color')||''}catch(e){}i.value=c||'#2f6b55';if(/^#[0-9a-f]{6}$/i.test(c))pick(c)})();
+</script>
+<div class="row"><label for="ink">لون الكلام</label><input type="color" id="ink" style="width:52px;height:40px;padding:2px"><button id="inkreset">اللون الأصلي</button></div>
+<div class="row"><label for="mode">ليلي ولا نهاري</label><select id="mode"><option value="">تلقائي</option><option value="light">نهاري</option><option value="dark">ليلي</option></select></div>
+<script>
+(()=>{const E=document.documentElement,ink=document.getElementById('ink'),mode=document.getElementById('mode');
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const hex=v=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=v.trim();return c.fillStyle};
+const paintInk=c=>{for(const n of['--ink','--rink'])c?E.style.setProperty(n,c):E.style.removeProperty(n);ink.value=c||hex(getComputedStyle(E).getPropertyValue('--ink'))};
+const theme=m=>{m?E.dataset.theme=m:delete E.dataset.theme;mode.value=m;paintInk(get('ink'))};
+ink.oninput=()=>{set('ink',ink.value);paintInk(ink.value)};
+document.getElementById('inkreset').onclick=()=>{set('ink','');paintInk('')};
+mode.onchange=()=>{set('mode',mode.value);set('ink','');theme(mode.value)};
+theme(get('mode'))})();
+</script>
 </main><script>
 const D=[["18 رجب 1448", ""], ["19 رجب 1448", "صيام الاثنين"], ["20 رجب 1448", ""], ["21 رجب 1448", ""], ["22 رجب 1448", "صيام الخميس"], ["23 رجب 1448", ""], ["24 رجب 1448", ""], ["25 رجب 1448", ""], ["26 رجب 1448", "صيام الاثنين"], ["27 رجب 1448", ""], ["28 رجب 1448", ""], ["29 رجب 1448", "صيام الخميس"], ["30 رجب 1448", ""], ["1 شعبان 1448", ""], ["2 شعبان 1448", ""], ["3 شعبان 1448", "صيام الاثنين"], ["4 شعبان 1448", ""], ["5 شعبان 1448", ""], ["6 شعبان 1448", "صيام الخميس"], ["7 شعبان 1448", ""], ["8 شعبان 1448", ""], ["9 شعبان 1448", ""], ["10 شعبان 1448", "صيام الاثنين"], ["11 شعبان 1448", ""], ["12 شعبان 1448", ""], ["13 شعبان 1448", "الأيام البيض (صيام) + لخميس"], ["14 شعبان 1448", "الأيام البيض (صيام)"], ["15 شعبان 1448", "الأيام البيض (صيام)"], ["16 شعبان 1448", ""], ["17 شعبان 1448", "صيام الاثنين"], ["18 شعبان 1448", ""], ["19 شعبان 1448", ""], ["20 شعبان 1448", "صيام الخميس"], ["21 شعبان 1448", ""], ["22 شعبان 1448", ""], ["23 شعبان 1448", ""], ["24 شعبان 1448", "صيام الاثنين"], ["25 شعبان 1448", ""], ["26 شعبان 1448", ""], ["27 شعبان 1448", "صيام الخميس"], ["28 شعبان 1448", ""], ["29 شعبان 1448", ""], ["30 شعبان 1448", ""], ["1 رمضان 1448", "1 رمضان"], ["2 رمضان 1448", "2 رمضان"], ["3 رمضان 1448", "3 رمضان"], ["4 رمضان 1448", "4 رمضان"], ["5 رمضان 1448", "5 رمضان"], ["6 رمضان 1448", "6 رمضان"], ["7 رمضان 1448", "7 رمضان"], ["8 رمضان 1448", "8 رمضان"], ["9 رمضان 1448", "9 رمضان"], ["10 رمضان 1448", "10 رمضان"], ["11 رمضان 1448", "11 رمضان"], ["12 رمضان 1448", "12 رمضان"], ["13 رمضان 1448", "13 رمضان"], ["14 رمضان 1448", "14 رمضان"], ["15 رمضان 1448", "15 رمضان"], ["16 رمضان 1448", "16 رمضان"], ["17 رمضان 1448", "17 رمضان"], ["18 رمضان 1448", "18 رمضان"], ["19 رمضان 1448", "19 رمضان"], ["20 رمضان 1448", "20 رمضان"], ["21 رمضان 1448", "21 رمضان"], ["22 رمضان 1448", "22 رمضان"], ["23 رمضان 1448", "23 رمضان"], ["24 رمضان 1448", "24 رمضان"], ["25 رمضان 1448", "25 رمضان"], ["26 رمضان 1448", "26 رمضان"], ["27 رمضان 1448", "27 رمضان"], ["28 رمضان 1448", "28 رمضان"], ["29 رمضان 1448", "29 رمضان"], ["1 شوال 1448", "عيد الفطر (لا صيام)"], ["2 شوال 1448", ""], ["3 شوال 1448", "صيام الخميس"], ["4 شوال 1448", ""], ["5 شوال 1448", ""], ["6 شوال 1448", ""], ["7 شوال 1448", "صيام الاثنين"], ["8 شوال 1448", ""], ["9 شوال 1448", ""], ["10 شوال 1448", "صيام الخميس"], ["11 شوال 1448", ""], ["12 شوال 1448", ""], ["13 شوال 1448", "الأيام البيض (صيام)"], ["14 شوال 1448", "الأيام البيض (صيام) + لاثنين"], ["15 شوال 1448", "الأيام البيض (صيام)"], ["16 شوال 1448", ""], ["17 شوال 1448", "صيام الخميس"], ["18 شوال 1448", ""], ["19 شوال 1448", ""], ["20 شوال 1448", ""], ["21 شوال 1448", "صيام الاثنين"], ["22 شوال 1448", ""], ["23 شوال 1448", ""], ["24 شوال 1448", "صيام الخميس"], ["25 شوال 1448", ""], ["26 شوال 1448", ""], ["27 شوال 1448", ""], ["28 شوال 1448", "صيام الاثنين"], ["29 شوال 1448", ""], ["30 شوال 1448", ""], ["1 ذو القعدة 1448", "صيام الخميس"], ["2 ذو القعدة 1448", ""], ["3 ذو القعدة 1448", ""], ["4 ذو القعدة 1448", ""], ["5 ذو القعدة 1448", "صيام الاثنين"], ["6 ذو القعدة 1448", ""], ["7 ذو القعدة 1448", ""], ["8 ذو القعدة 1448", "صيام الخميس"], ["9 ذو القعدة 1448", ""], ["10 ذو القعدة 1448", ""], ["11 ذو القعدة 1448", ""], ["12 ذو القعدة 1448", "صيام الاثنين"], ["13 ذو القعدة 1448", "الأيام البيض (صيام)"], ["14 ذو القعدة 1448", "الأيام البيض (صيام)"], ["15 ذو القعدة 1448", "الأيام البيض (صيام) + لخميس"], ["16 ذو القعدة 1448", ""], ["17 ذو القعدة 1448", ""], ["18 ذو القعدة 1448", ""], ["19 ذو القعدة 1448", "صيام الاثنين"], ["20 ذو القعدة 1448", ""], ["21 ذو القعدة 1448", ""], ["22 ذو القعدة 1448", "صيام الخميس"], ["23 ذو القعدة 1448", ""], ["24 ذو القعدة 1448", ""], ["25 ذو القعدة 1448", ""], ["26 ذو القعدة 1448", "صيام الاثنين"], ["27 ذو القعدة 1448", ""], ["28 ذو القعدة 1448", ""], ["29 ذو القعدة 1448", "صيام الخميس"], ["1 ذو الحجة 1448", ""], ["2 ذو الحجة 1448", ""], ["3 ذو الحجة 1448", ""], ["4 ذو الحجة 1448", "صيام الاثنين"], ["5 ذو الحجة 1448", ""], ["6 ذو الحجة 1448", ""], ["7 ذو الحجة 1448", "صيام الخميس"], ["8 ذو الحجة 1448", ""], ["9 ذو الحجة 1448", "يوم عرفة (صيام)"], ["10 ذو الحجة 1448", "عيد الأضحى (لا صيام)"], ["11 ذو الحجة 1448", "أيام التشريق (لا صيام)"], ["12 ذو الحجة 1448", "أيام التشريق (لا صيام)"], ["13 ذو الحجة 1448", "أيام التشريق (لا صيام)"], ["14 ذو الحجة 1448", "الأيام البيض (صيام) + لخميس"], ["15 ذو الحجة 1448", "الأيام البيض (صيام)"], ["16 ذو الحجة 1448", ""], ["17 ذو الحجة 1448", ""], ["18 ذو الحجة 1448", "صيام الاثنين"], ["19 ذو الحجة 1448", ""], ["20 ذو الحجة 1448", ""], ["21 ذو الحجة 1448", "صيام الخميس"], ["22 ذو الحجة 1448", ""], ["23 ذو الحجة 1448", ""], ["24 ذو الحجة 1448", ""], ["25 ذو الحجة 1448", "صيام الاثنين"], ["26 ذو الحجة 1448", ""], ["27 ذو الحجة 1448", ""], ["28 ذو الحجة 1448", "صيام الخميس"], ["29 ذو الحجة 1448", ""], ["30 ذو الحجة 1448", ""], ["1 محرم 1449", ""], ["2 محرم 1449", "صيام الاثنين"], ["3 محرم 1449", ""], ["4 محرم 1449", ""], ["5 محرم 1449", "صيام الخميس"], ["6 محرم 1449", ""], ["7 محرم 1449", ""], ["8 محرم 1449", ""], ["9 محرم 1449", "تاسوعاء (صيام)"], ["10 محرم 1449", "عاشوراء (صيام)"], ["11 محرم 1449", ""], ["12 محرم 1449", "صيام الخميس"], ["13 محرم 1449", "الأيام البيض (صيام)"], ["14 محرم 1449", "الأيام البيض (صيام)"], ["15 محرم 1449", "الأيام البيض (صيام)"], ["16 محرم 1449", "صيام الاثنين"], ["17 محرم 1449", ""], ["18 محرم 1449", ""], ["19 محرم 1449", "صيام الخميس"], ["20 محرم 1449", ""], ["21 محرم 1449", ""], ["22 محرم 1449", ""], ["23 محرم 1449", "صيام الاثنين"], ["24 محرم 1449", ""], ["25 محرم 1449", ""]],K='tracker-v1',start=Date.UTC(2026,11,27),DAY=864e5;
 const C=['الصيام','الفجر','قراءة القرآن','أذكار الصباح','الظهر','العصر','أذكار المساء','المغرب','العشاء'];
@@ -121,7 +165,7 @@ const API='https://api.alquran.cloud/v1/surah';
 const getJSON=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return(await r.json()).data};
 let want=1;try{want=+localStorage.getItem('sura')||1}catch(e){}
 async function sura(n){want=n;audio(n);try{localStorage.setItem('sura',n)}catch(e){}$('ayat').textContent='';$('qmsg').textContent='بيحمّل...';
-try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;d.ayahs.forEach(a=>{const x=document.createElement('span');x.textContent=a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾ ';x.dataset.a=a.numberInSurah;x.onclick=()=>{mark={s:n,a:a.numberInSurah};store('mark',JSON.stringify(mark));paint()};$('ayat').append(x)});$('qmsg').textContent='';paint();if(jump){jump=false;$('ayat').querySelector('.mk')?.scrollIntoView({block:'center'})}}
+try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;d.ayahs.forEach(a=>{const x=document.createElement('span');x.textContent=a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾ ';x.dataset.a=a.numberInSurah;x.onclick=()=>{mark={s:n,a:a.numberInSurah};store('mark',JSON.stringify(mark));cue(a.numberInSurah,!$('au').paused)};$('ayat').append(x)});$('qmsg').textContent='';paint();if(jump){jump=false;$('ayat').querySelector('.mk')?.scrollIntoView({block:'center'})}}
 catch(e){if(n==want)$('qmsg').textContent='السورة محملتش. اتأكد من النت واختارها تاني.'}}
 async function mushaf(){if(!$('mushaf').open||$('sura').length)return;$('qmsg').textContent='بيحمّل...';
 try{const L=await getJSON(API);if($('sura').length)return;L.forEach(x=>$('sura').add(new Option(x.number+'. '+x.name,x.number)));$('sura').value=want;sura(want)}
@@ -129,15 +173,17 @@ catch(e){$('qmsg').textContent='المصحف محملش. اتأكد من الن�
 $('mushaf').ontoggle=mushaf;$('sura').onchange=()=>sura(+$('sura').value);
 const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let mark=null,jump=false;try{mark=JSON.parse(load('mark'))}catch(e){}
-function paint(){for(const x of $('ayat').children)x.className=mark&&mark.s==want&&mark.a==x.dataset.a?'mk':''}
+function paint(){for(const x of $('ayat').children){const rd=reading&&x.dataset.a==vs;x.className=(mark&&mark.s==want&&mark.a==x.dataset.a?'mk':'')+(rd?' rd':'');if(rd){const b=x.getBoundingClientRect();if(b.top<80||b.bottom>innerHeight-20)x.scrollIntoView({block:'center',behavior:'smooth'})}}}
 $('gomark').onclick=()=>{if(!mark||!$('sura').length){$('qmsg').textContent=mark?'استنى المصحف يحمّل.':'لسه محطتش علامة.';return}jump=true;$('sura').value=mark.s;sura(mark.s)};
-let qurra;
-const getQurra=()=>qurra||(qurra=fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then(r=>{
-const L=r.reciters.map(x=>{const m=x.moshaf.filter(m=>m.surah_total==114),h=m.find(m=>m.name.includes('حفص'))||m[0];return h&&{id:x.id,name:x.name+(h.name.includes('حفص')?'':' ('+h.name+')'),server:h.server}}).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-L.forEach(q=>$('qari').add(new Option(q.name,q.id)));const d=L.find(q=>q.id==load('qari'))||L.find(q=>q.name.includes('ياسر الدوسري'))||L[0];$('qari').value=d.id;return L}).catch(e=>{qurra=null;throw e}));
-async function audio(n){const au=$('au');au.pause();au.removeAttribute('src');au.load();
-try{const q=(await getQurra()).find(x=>x.id==$('qari').value);if(n==want){au.src=q.server+String(n).padStart(3,'0')+'.mp3';$('amsg').textContent=''}}catch(e){$('amsg').textContent='التلاوة محملتش. اختار السورة تاني.'}}
-$('qari').onchange=()=>{store('qari',$('qari').value);audio(want)};
+const R=[['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد']];
+R.forEach(q=>$('qari').add(new Option(q[1],q[0])));if(R.some(q=>q[0]==load('qari')))$('qari').value=load('qari');
+let vs=1,reading=false;const pad=v=>String(v).padStart(3,'0');
+function cue(a,play){vs=a;const au=$('au');au.src=`https://everyayah.com/data/${$('qari').value}/${pad(want)}${pad(a)}.mp3`;$('amsg').textContent='';if(play)au.play().catch(()=>{});paint()}
+function audio(n){$('au').pause();reading=false;cue(1)}
+$('au').onplay=()=>{reading=true;paint()};
+$('au').onended=()=>{if(vs<$('ayat').children.length)cue(vs+1,true);else{reading=false;cue(1)}};
+$('au').onerror=()=>{$('amsg').textContent='التلاوة محملتش. اتأكد من النت أو غيّر القارئ.'};
+$('qari').onchange=()=>{store('qari',$('qari').value);cue(vs,!$('au').paused)};
 let fs=+load('fs')||1;
 const size=d=>{fs=Math.min(1.8,Math.max(.8,fs+d));document.body.style.setProperty('--fs',fs);store('fs',fs)};
 $('fm').onclick=()=>size(-.1);$('fp').onclick=()=>size(.1);size(0);
@@ -178,4 +224,30 @@ $('qtext').textContent=`القبلة ${Math.round(qibla)}° من الشمال. �
 try{if(window.DeviceOrientationEvent?.requestPermission&&await DeviceOrientationEvent.requestPermission()!='granted')return}catch(e){return}
 addEventListener('ondeviceorientationabsolute'in window?'deviceorientationabsolute':'deviceorientation',turn)};
 navigator.serviceWorker?.getRegistration().then(r=>{if(!r)navigator.serviceWorker.register('OneSignalSDKWorker.js')}).catch(()=>{});
-</script></body></html>
+</script><script>
+(()=>{const q=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const baseScore=score,baseStats=stats,baseDay=day;
+score=i=>{const e=get(i);if(!e.x||q('sex').value!='f')return baseScore(i);const h=e.n.slice(1).reduce((a,b)=>a+(+b||0),0);return([3,6].filter(j=>e.c[j]==1).length+Math.min(1,h/S.g[1]||0))/3};
+function streak(){let i=Math.min(D.length-1,today()),n=0;if(i>=0&&score(i)<.5)i--;while(i>=0&&score(i)>=.5){n++;i--}q('streak').textContent=`${n} يوم ورا بعض بنسبة 50% أو أكتر 🔥`}
+function btn(t,f){const b=el('button',t);b.onclick=()=>{f();save();lists()};return b}
+function lists(){S.ex=S.ex||[];S.td=S.td||[];S.qd=S.qd||{p:0,f:0};
+q('ex').textContent='';S.ex.sort((a,b)=>a.d.localeCompare(b.d)).forEach((x,k)=>{const r=el('div');r.className='row';const left=Math.round((Date.parse(x.d)-(start+today()*DAY))/DAY);
+r.append(el('span',x.n+': '+(left>0?'فاضل '+left+' يوم':left==0?'النهارده':'خلص')),btn('امسح',()=>S.ex.splice(k,1)));q('ex').append(r)});
+q('td').textContent='';S.td.forEach((x,k)=>{const r=el('div');r.className='row';const l=el('label'),c=el('input');c.type='checkbox';c.checked=!!x.ok;c.onchange=()=>{x.ok=c.checked;save()};l.append(c,' '+x.n);r.append(l,btn('امسح',()=>S.td.splice(k,1)));q('td').append(r)});
+q('qd').textContent='';[['p','صلوات'],['f','أيام صيام']].forEach(([k,n])=>{const r=el('div');r.className='row';r.append(el('span',n+': '+S.qd[k]),btn('زوّد',()=>S.qd[k]++),btn('قضيت واحدة',()=>S.qd[k]=Math.max(0,S.qd[k]-1)));q('qd').append(r)})}
+stats=()=>{baseStats();streak()};
+day=()=>{baseDay();q('excuse').checked=!!get(cur).x};
+q('excuse').onchange=()=>{edit(e=>e.x=q('excuse').checked)};
+q('exa').onclick=()=>{const n=q('exn').value.trim(),d=q('exd').value;if(!n||!d)return;S.ex.push({n,d});q('exn').value='';save();lists()};
+q('tda').onclick=()=>{const n=q('tdn').value.trim();if(!n)return;S.td.push({n});q('tdn').value='';save();lists()};
+q('imp').addEventListener('click',()=>{lists();day()});
+q('off').onclick=async()=>{const m=q('offmsg');m.textContent='بيحمّل... سيب الصفحة مفتوحة.';try{
+const c=await caches.open('tracker-offline-v1');await c.addAll(['./','index.html','cities.json','manifest.json']);
+const j=await(await fetch('https://api.alquran.cloud/v1/quran/quran-uthmani')).json(),L=j.data.surahs,put=(u,d)=>c.put(u,new Response(JSON.stringify({data:d}),{headers:{'Content-Type':'application/json'}}));
+await put(API,L.map(x=>({number:x.number,name:x.name})));for(const x of L)await put(API+'/'+x.number+'/quran-uthmani',x);
+for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);await c.addAll([...t.matchAll(/url\((https:[^)]+)\)/g)].map(x=>x[1]))}
+m.textContent='تمام، المصحف بقى متحفظ على الموبايل ✅'}catch(e){m.textContent='التحميل مكملش. اتأكد من النت وجرب تاني.'}};
+try{q('sex').value=localStorage.getItem('sex')||''}catch(e){}
+const sx=()=>{q('exrow').hidden=q('sex').value!='f'};q('sex').onchange=()=>{try{localStorage.setItem('sex',q('sex').value)}catch(e){}sx();stats()};sx();lists();day()})();
+</script>
+</body></html>
