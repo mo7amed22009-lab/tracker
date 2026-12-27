@@ -2,10 +2,6 @@ name: reminders
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7 7 * * *"
-      timezone: "Africa/Cairo"
-    - cron: "37 16 * * *"
-      timezone: "Africa/Cairo"
     - cron: "17 10-22/2 * * *"
       timezone: "Africa/Cairo"
 jobs:
@@ -14,16 +10,10 @@ jobs:
     steps:
       - env:
           KEY: ${{ secrets.ONESIGNAL_KEY }}
-          WHEN: ${{ github.event.schedule }}
         run: |
-          case "$WHEN" in
-            "7 7 * * *")   MSG="وقت أذكار الصباح ☀️" ;;
-            "37 16 * * *") MSG="وقت أذكار المساء 🌙" ;;
-            *)             MSG="اللهم صل وسلم على نبينا محمد ﷺ" ;;
-          esac
           RES=$(curl -sS https://api.onesignal.com/notifications \
             -H "Authorization: Key $KEY" \
             -H "Content-Type: application/json" \
-            -d "{\"app_id\":\"5b009680-68ea-4837-b3e4-9010488aedd6\",\"target_channel\":\"push\",\"included_segments\":[\"Total Users\"],\"contents\":{\"en\":\"$MSG\"}}")
+            -d "{\"app_id\":\"5b009680-68ea-4837-b3e4-9010488aedd6\",\"target_channel\":\"push\",\"included_segments\":[\"Total Users\"],\"contents\":{\"en\":\"اللهم صل وسلم على نبينا محمد ﷺ\"}}")
           echo "$RES"
           echo "$RES" | grep -q '"id":"[^"]'
