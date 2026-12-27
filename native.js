@@ -1,5 +1,6 @@
 (function(){
 const C=window.Capacitor,L=C&&C.Plugins&&C.Plugins.LocalNotifications;if(!L)return;
+const old=document.getElementById('adb');if(old)old.style.display='none';
 const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
 let done='',busy=false;
 const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString()].join('|'):''};
