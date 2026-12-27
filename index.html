@@ -62,6 +62,7 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 #look{font-size:13px;margin:4px 0}#look>summary{display:inline-block;width:auto;margin:0;padding:4px 10px}#look[open]{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}#look[open]>summary{margin-inline-end:auto}#look .row{margin:0;gap:4px}
 #look #clr{gap:3px;width:100%;justify-content:center;flex-wrap:nowrap}#look #clr button{width:22px;height:22px;min-width:0;min-height:0;border-width:1px}#look #clr input,#look #ink{width:28px!important;height:24px!important;padding:0!important}
 #look button:not(#clr button),#look select{padding:2px 6px;font-size:13px;min-height:0;width:auto}
+#mushaf{margin-top:48px}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -72,6 +73,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <label class="row">إنت ولد ولا بنت؟<select id="sex"><option value="">اختار</option><option value="m">ولد</option><option value="f">بنت</option></select></label>
 <div class="row"><button id="prev">السابق</button><input type="date" id="dt" min="2026-12-27" max="2027-06-30" aria-label="التاريخ"><button id="next">التالي</button></div>
 <div id="info"></div><div id="pc"></div>
+<details id="sumbox"><summary>الملخص</summary><div id="sum"></div></details>
 <h2>الصلاة والأذكار والصيام</h2><div class="g" id="checks"></div><small>دوسة: ☑، دوستين: ✗، تلاتة: فاضي</small>
 <div class="row"><span>خط القراءة</span><span><button id="fm" aria-label="تصغير الخط">−</button> <button id="fp" aria-label="تكبير الخط">+</button></span></div>
 <h2>مواقيت الصلاة</h2>
@@ -85,13 +87,11 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <details><summary>أذكار الصباح</summary><div id="am"></div></details>
 <details><summary>أذكار المساء</summary><div id="pm"></div></details>
 <details id="sal"><summary>أذكار بعد الصلاة</summary><details><summary>بعد الفجر</summary><div id="sf"></div></details><details><summary>بعد الظهر</summary><div id="sd"></div></details><details><summary>بعد العصر</summary><div id="sa"></div></details><details><summary>بعد المغرب</summary><div id="sm"></div></details><details><summary>بعد العشاء</summary><div id="si"></div></details></details>
-<h2>المصحف</h2>
 <details id="mushaf"><summary>قراءة القرآن</summary><select id="sura" aria-label="السورة"></select><div class="row"><button id="gomark">روح للعلامة</button><small>دوس على آية تحفظ مكانك</small></div><select id="qari" aria-label="القارئ"></select><audio id="au" controls preload="none" aria-label="تلاوة السورة"></audio><small id="amsg"></small><small id="qmsg"></small><div id="ayat"></div></details>
 <h2>ورد القرآن وساعات المذاكرة</h2><div id="nums"></div>
 <textarea id="note" rows="2" placeholder="ملاحظات" aria-label="ملاحظات"></textarea>
 <h2>مؤقت المذاكرة</h2><div class="row"><select id="sub" aria-label="المادة"></select><b id="clock">00:00</b><button id="tm">ابدأ</button></div>
 <h2>آخر 7 أيام</h2><div id="wk"></div>
-<details id="sumbox"><summary>الملخص</summary><div id="sum"></div></details>
 <h2>الأهداف</h2><div id="goals"></div>
 <h2>نسخة احتياطية</h2><textarea id="bk" rows="3" aria-label="نص النسخة الاحتياطية"></textarea>
 <div class="row"><button id="exp">اعرض بياناتي للنسخ</button><button id="imp">استرجع من النص</button></div><small id="msg">بياناتك محفوظة على الجهاز ده بس.</small>
@@ -396,5 +396,52 @@ q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(
 try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='ملف adhan.mp3 مش موجود أو المتصفح منع الصوت.'}show()};
 setInterval(()=>{if(!on||!window.ptimes)return;const d=new Date(),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k=d.toDateString()+h;
 if(k!=last&&['Fajr','Dhuhr','Asr','Maghrib','Isha'].some(p=>window.ptimes[p].slice(0,5)==h)){last=k;au.currentTime=0;au.play().catch(()=>{})}},10000);show()})();
+</script>
+<script>
+(()=>{const q=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const clamp=()=>Math.min(D.length-1,Math.max(0,today()));
+// التاريخ الهجري ومناسبات الصيام
+const H=['17 رجب 1448',...D.map(x=>x[0]),'26 محرم 1449'];
+const occ=(h,w)=>{const d=parseInt(h),m=x=>h.includes(x),wk=w==1?'الاثنين':w==4?'الخميس':'';
+if(m('رمضان'))return d+' رمضان';if(m('شوال')&&d==1)return'عيد الفطر (لا صيام)';
+if(m('الحجة')){if(d==9)return'يوم عرفة (صيام)';if(d==10)return'عيد الأضحى (لا صيام)';if(d>=11&&d<=13)return'أيام التشريق (لا صيام)'}
+if(m('محرم')&&d==9)return'تاسوعاء (صيام)';if(m('محرم')&&d==10)return'عاشوراء (صيام)';
+if(d>=13&&d<=15)return'الأيام البيض (صيام)'+(wk?' + '+wk:'');return wk?'صيام '+wk:''};
+const cd=el('span');cd.style.fontWeight='600';q('info').style.cssText='display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px';
+const d0=day;day=()=>{d0();q('info').append(cd)};
+const count=()=>{const r=D.findIndex(x=>x[0]=='1 رمضان 1448'),t=today(),n=r-t;cd.textContent=n>0?'🌙 فاضل '+n+' يوم على رمضان':D[t]&&D[t][0].includes('رمضان')?'🌙 رمضان كريم، النهارده '+D[t][0]:''};
+let off=+ld('hijri')||0;
+const apply=()=>{D.forEach((x,i)=>{x[0]=H[i+1+off];x[1]=occ(x[0],new Date(start+i*DAY).getUTCDay())});day();count()};
+const hr=el('label','التاريخ الهجري (حسب الرؤية)','row'),hs=el('select');[[-1,'متأخر يوم'],[0,'زي التقويم'],[1,'متقدم يوم']].forEach(([v,t])=>hs.add(new Option(t,v)));hs.value=off;hr.append(hs);q('more').append(hr);
+hs.onchange=()=>{off=+hs.value;st('hijri',off);apply()};
+// زرار النهارده
+const tb=el('button','النهارده');tb.style.width='100%';tb.onclick=()=>go(today());q('dt').parentElement.append(tb);
+// نسخة احتياطية كملف
+const down=el('button','⬇️ نزّل ملف'),up=el('button','⬆️ استرجع من ملف'),f=el('input');f.type='file';f.accept='.json,application/json';f.hidden=true;
+down.onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='نسخة-المتابعة-'+iso(clamp())+'.json';document.body.append(a);a.click();a.remove();q('msg').textContent='الملف بيتنزّل.'};
+up.onclick=()=>f.click();f.onchange=async()=>{if(!f.files[0])return;q('bk').value=await f.files[0].text();q('imp').click();f.value=''};
+q('exp').parentElement.append(down,up,f);
+// بومودورو
+const prev=e=>e.previousElementSibling,trio=id=>[prev(q(id)),q(id),q(id).nextElementSibling],t=q('sub').closest('.row');
+const ph=el('h2','تقنية البومودورو'),box=el('div'),top=el('div',null,'row'),set=el('div',null,'row'),lab=el('b'),bt=el('button');top.append(lab,bt);const pl=el('label','المادة','row'),ps=el('select');pl.append(ps);box.append(pl,top,set);
+let sig='';const subs=()=>{let L=[...q('sub').options].map(o=>[o.value,o.text]);if(!L.length)L=N.slice(1).map((n,j)=>[String(j+1),n]);
+if(String(L)==sig)return;sig=String(L);const old=ps.value||ld('psub');ps.textContent='';L.forEach(([v,n])=>ps.add(new Option(n,v)));if(L.some(x=>x[0]==old))ps.value=old};
+ps.onchange=()=>st('psub',ps.value);
+const num=(text,key,def)=>{const l=el('label',text+' (دقيقة) '),x=el('input');x.type='number';x.min=1;x.max=180;x.value=ld(key)||def;l.append(x);set.append(l);x.oninput=()=>{st(key,x.value);tick()};return()=>Math.min(180,Math.max(1,Math.floor(+x.value)||def))};
+const work=num('المذاكرة','pmin',25),rest=num('الراحة','prest',5);
+const extraEls=[ph,box,prev(t),t,...trio('ex'),...trio('td')];
+const place=()=>{q('note').after(...extraEls);const off=location.hash!='#study';[ph,box].forEach(x=>x.classList.toggle('nostudy',off))};
+addEventListener('hashchange',place);
+let P=null,ac=null;try{P=JSON.parse(ld('pomo'))}catch(e){}
+const beep=()=>{navigator.vibrate?.([300,150,300]);if(!ac)return;for(let k=0;k<3;k++){const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+k*.4);o.stop(ac.currentTime+k*.4+.25)}};
+const credit=ms=>{if(!P.j)return;const i=clamp(),e=get(i);e.n[P.j]=+((+e.n[P.j]||0)+ms/36e5).toFixed(2);S.d[iso(i)]=e;save();day()};
+const keep=()=>st('pomo',JSON.stringify(P));
+const tick=()=>{subs();ps.disabled=!!P;if(P&&P.j)ps.value=P.j;if(P&&Date.now()>=P.end){if(P.isRest){P=null}else{credit(P.len);P={isRest:true,j:P.j,end:P.end+P.pause}}keep();beep()}
+q('tm').disabled=!!P;set.querySelectorAll('input').forEach(x=>x.disabled=!!P);const s=P?Math.max(0,Math.ceil((P.end-Date.now())/1000)):work()*60;
+lab.textContent=(P?.isRest?'☕ راحة ':'🍅 ')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');bt.textContent=P?'وقّف':'ابدأ'};
+bt.onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+if(P){if(!P.isRest)credit(Math.max(0,P.len-(P.end-Date.now())));P=null}else{if(T){alert('وقّف مؤقت المذاكرة الأول.');return}const len=work()*6e4;P={j:+ps.value,len,pause:rest()*6e4,end:Date.now()+len}}keep();tick()};
+setInterval(tick,1000);apply();place();tick();dispatchEvent(new Event('hashchange'))})();
 </script>
 </body></html>
