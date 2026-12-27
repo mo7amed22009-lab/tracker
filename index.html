@@ -73,7 +73,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <h2>مواقيت الصلاة</h2>
 <div class="row"><select id="city" aria-label="المدينة"><option value="">اختار مدينتك</option></select><button id="loc">حدد مكاني</button></div>
 <div id="times" class="g"></div><small id="pmsg">اختار المدينة عشان يوصلك إشعار الأذان.</small>
-<button id="adb" style="width:100%"></button><small id="adm"></small>
+<button id="adb" style="width:100%"></button><button id="adt" style="width:100%;margin-top:6px">▶️ جرّب الأذان دلوقتي</button><small id="adm"></small>
 <h2>اتجاه القبلة</h2><div class="row"><button id="qb">شغّل البوصلة</button><span id="qarrow" style="font-size:40px;display:inline-block">⬆️</span></div><small id="qtext">حدد مكانك أو اختار مدينتك الأول.</small>
 <h2>السبحة</h2><button id="tas" style="width:100%;font-size:40px;padding:22px">0</button><div class="row"><small>دوس على العداد</small><button id="tzero">صفّر</button></div>
 <h2>خطة الختمة</h2><div class="row"><label for="kdays">أختم في (يوم)</label><input type="number" id="kdays" min="1" value="30"><button id="kstart">ابدأ خطة</button></div><div id="kinfo"></div><button id="kdone" hidden>قرأت ورد النهارده</button>
@@ -335,7 +335,7 @@ b.onclick=()=>{location.hash=location.hash=='#study'?'':'study'};addEventListene
 <script>
 (()=>{const q=id=>document.getElementById(id),au=new Audio('adhan.mp3');let on=false,last='';
 const show=()=>{q('adb').textContent=!au.paused&&!au.muted?'⏹ وقّف الأذان':on?'🔊 صوت الأذان شغال (دوس تقفله)':'🔇 شغّل صوت الأذان والموقع مفتوح'};
-au.onended=au.onpause=au.onplaying=show;
+au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='ملف adhan.mp3 مش موجود على الموقع.')};
 q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;q('adm').textContent='';return show()}
 try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='ملف adhan.mp3 مش موجود أو المتصفح منع الصوت.'}show()};
 setInterval(()=>{if(!on||!window.ptimes)return;const d=new Date(),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k=d.toDateString()+h;
