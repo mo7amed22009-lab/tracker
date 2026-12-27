@@ -67,7 +67,7 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
 window.OneSignalDeferred=window.OneSignalDeferred||[];
-OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b009680-68ea-4837-b3e4-9010488aedd6",serviceWorkerPath:"tracker/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/tracker/"},notifyButton:{enable:true}})});
+OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b009680-68ea-4837-b3e4-9010488aedd6",serviceWorkerPath:"tracker/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/tracker/"},notifyButton:{enable:false}})});
 </script>
 </head><body><main>
 <label class="row">إنت ولد ولا بنت؟<select id="sex"><option value="">اختار</option><option value="m">ولد</option><option value="f">بنت</option></select></label>
@@ -78,6 +78,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <div class="row"><span>خط القراءة</span><span><button id="fm" aria-label="تصغير الخط">−</button> <button id="fp" aria-label="تكبير الخط">+</button></span></div>
 <h2>مواقيت الصلاة</h2>
 <div class="row"><select id="city" aria-label="المدينة"><option value="">اختار مدينتك</option></select><button id="loc">حدد مكاني</button></div>
+<button id="fixedBell" type="button" aria-label="تفعيل الإشعارات" style="width:100%;margin:6px 0">🔔 فعّل إشعارات الأذان</button>
 <div id="times" class="g"></div><small id="pmsg">اختار المدينة عشان يوصلك إشعار الأذان.</small>
 <button id="adb" style="width:100%"></button><button id="adt" style="width:100%;margin-top:6px">▶️ جرّب الأذان دلوقتي</button><small id="adm"></small>
 <h2>اتجاه القبلة</h2><div class="row"><button id="qb">شغّل البوصلة</button><span id="qarrow" style="font-size:40px;display:inline-block">⬆️</span></div><small id="qtext">حدد مكانك أو اختار مدينتك الأول.</small>
@@ -664,5 +665,22 @@ if(p){last=k;open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
 setInterval(check,5000);document.addEventListener('visibilitychange',check);
 document.getElementById('adt').addEventListener('click',()=>{open('تجربة الأذان',now(),false);play.hidden=true});
 window.checkAdhan=check})();
+</script>
+<script>
+(function(){
+var b=document.getElementById('fixedBell'),os=null;
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(function(o){os=o});
+b.onclick=async function(){
+  var help='افتح الموقع في Chrome، وعلى الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية وافتحه من هناك.';
+  if(!('Notification' in window)){alert('المتصفح ده مش بيدعم الإشعارات. '+help);return}
+  if(!os){alert('خدمة الإشعارات لسه محملتش. استنى شوية وجرب تاني، ولو استمرت اقفل مانع الإعلانات أو غيّر الشبكة.');return}
+  if(!os.Notifications.isPushSupported()){alert('الإشعارات مش مدعومة هنا. '+help);return}
+  try{
+    await os.User.PushSubscription.optIn();
+    alert(Notification.permission==='granted'?'تم السماح بالإشعارات ✅':'الإشعارات مقفولة، فعّلها من إعدادات المتصفح');
+  }catch(e){alert('حصلت مشكلة في تفعيل الإشعارات، جرب تاني.')}
+};
+})();
 </script>
 </body></html>
