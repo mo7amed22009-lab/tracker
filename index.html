@@ -394,8 +394,7 @@ const show=()=>{q('adb').textContent=!au.paused&&!au.muted?'⏹ وقّف الأ�
 au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='ملف adhan.mp3 مش موجود على الموقع.')};
 q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;q('adm').textContent='';return show()}
 try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='ملف adhan.mp3 مش موجود أو المتصفح منع الصوت.'}show()};
-setInterval(()=>{if(!on||!window.ptimes)return;const d=new Date(),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k=d.toDateString()+h;
-if(k!=last&&['Fajr','Dhuhr','Asr','Maghrib','Isha'].some(p=>window.ptimes[p].slice(0,5)==h)){last=k;au.currentTime=0;au.play().catch(()=>{})}},10000);show()})();
+window.adhanOn=()=>on;show()})();
 </script>
 <script>
 (()=>{const q=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
@@ -647,5 +646,23 @@ d.id='praybox';m.textContent='الصلاة والأذكار والصيام';
 const small=c.nextElementSibling,extra=small.nextElementSibling;h.replaceWith(d);d.append(m,c,small,extra);
 try{d.open=localStorage.getItem('praybox')!='0'}catch(e){d.open=true}
 d.ontoggle=()=>{try{localStorage.setItem('praybox',d.open?'1':'0')}catch(e){}};dispatchEvent(new Event('hashchange'))})();
+</script>
+<script>
+(()=>{const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const ov=el('div');ov.id='adov';ov.setAttribute('role','alertdialog');ov.style.cssText='position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:linear-gradient(160deg,#0b1f3a,#0f5b46);color:#fff';
+const icon=el('div','🕌'),title=el('h1'),time=el('div'),play=el('button','▶️ شغّل الأذان'),stop=el('button','⏹ إيقاف الأذان');
+icon.style.fontSize='90px';time.style.fontSize='48px';title.style.margin='0';
+for(const x of[play,stop])x.style.cssText='width:min(300px,100%);padding:18px;font-size:20px;border-radius:40px;background:#d4af37;color:#1a1200;border:0';
+ov.append(icon,title,time,el('div','اللهُ أكبر، حيَّ على الصلاة'),play,stop);document.body.append(ov);
+const au=()=>window.adhanAu,start=()=>{const a=au();if(!a)return;a.muted=false;a.currentTime=0;a.play().then(()=>play.hidden=true).catch(()=>play.hidden=false)};
+const open=(name,t,sound)=>{title.textContent=name;time.textContent=t;ov.style.display='flex';play.hidden=false;navigator.vibrate?.([500,300,500]);if(sound)start()};
+play.onclick=start;stop.onclick=()=>{const a=au();if(a){a.pause();a.currentTime=0}navigator.vibrate?.(0);ov.style.display='none'};
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+let last='';const check=()=>{if(!window.ptimes)return;const h=now(),k=new Date().toDateString()+h;if(k==last)return;
+const p=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].find(x=>window.ptimes[x[0]].slice(0,5)==h);
+if(p){last=k;open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
+setInterval(check,5000);document.addEventListener('visibilitychange',check);
+document.getElementById('adt').addEventListener('click',()=>{open('تجربة الأذان',now(),false);play.hidden=true});
+window.checkAdhan=check})();
 </script>
 </body></html>
