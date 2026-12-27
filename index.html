@@ -365,7 +365,7 @@ addEventListener('hashchange',show);
 const fold=(h,els,key,open)=>{const name=h.textContent;let o=open;try{o=(localStorage.getItem('fold-'+key)??(open?'1':'0'))=='1'}catch(e){}
 const draw=()=>{h.textContent=name+(o?' ▲':' ▼');els.forEach(x=>x.classList.toggle('folded',!o))};h.classList.add('fold');h.setAttribute('role','button');h.tabIndex=0;
 h.onclick=()=>{o=!o;try{localStorage.setItem('fold-'+key,o?'1':'0')}catch(e){}draw()};h.onkeydown=e=>{if(e.key=='Enter')h.click()};draw()};
-const ch=q('checks');fold(prev(ch),[ch,ch.nextElementSibling],'pray',true);fold(qib[0],qib.slice(1),'qibla',false);
+const ch=q('checks');fold(prev(ch),[ch,ch.nextElementSibling],'pray2',true);fold(qib[0],qib.slice(1),'qibla',false);
 fold(prev(q('goals')),[q('goals')],'goals',false);const bk=q('bk');fold(prev(bk),[bk,bk.nextElementSibling,q('msg')],'backup',false);
 // fasting box only on days for fasting
 const fast=()=>{const h=D[cur][0],d=parseInt(h),w=new Date(start+cur*DAY).getUTCDay(),hj=h.includes('الحجة');
@@ -431,7 +431,7 @@ ps.onchange=()=>st('psub',ps.value);
 const num=(text,key,def)=>{const l=el('label',text+' (دقيقة) '),x=el('input');x.type='number';x.min=1;x.max=180;x.value=ld(key)||def;l.append(x);set.append(l);x.oninput=()=>{st(key,x.value);tick()};return()=>Math.min(180,Math.max(1,Math.floor(+x.value)||def))};
 const work=num('المذاكرة','pmin',25),rest=num('الراحة','prest',5);
 const extraEls=[ph,box,prev(t),t,...trio('ex'),...trio('td')];
-const place=()=>{q('note').after(...extraEls);const off=location.hash!='#study';[ph,box].forEach(x=>x.classList.toggle('nostudy',off))};
+const place=()=>{q('nums').after(...extraEls);const off=location.hash!='#study';[ph,box].forEach(x=>x.classList.toggle('nostudy',off))};
 addEventListener('hashchange',place);
 let P=null,ac=null;try{P=JSON.parse(ld('pomo'))}catch(e){}
 const beep=()=>{navigator.vibrate?.([300,150,300]);if(!ac)return;for(let k=0;k<3;k++){const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+k*.4);o.stop(ac.currentTime+k*.4+.25)}};
@@ -443,5 +443,59 @@ lab.textContent=(P?.isRest?'☕ راحة ':'🍅 ')+Math.floor(s/60)+':'+String(
 bt.onclick=()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}
 if(P){if(!P.isRest)credit(Math.max(0,P.len-(P.end-Date.now())));P=null}else{if(T){alert('وقّف مؤقت المذاكرة الأول.');return}const len=work()*6e4;P={j:+ps.value,len,pause:rest()*6e4,end:Date.now()+len}}keep();tick()};
 setInterval(tick,1000);apply();place();tick();dispatchEvent(new Event('hashchange'))})();
+</script>
+<script>
+(()=>{const q=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const inp=(ph,type='text')=>{const i=el('input');i.type=type;i.placeholder=ph;i.setAttribute('aria-label',ph);i.style.cssText='flex:1;min-width:0;width:auto';return i};
+const btn=(t,f)=>{const b=el('button',t);b.onclick=f;return b},row=(...a)=>{const r=el('div',null,'row');r.append(...a);return r};
+const done=()=>{save();draw()},ar=d=>new Date(d).toLocaleDateString('ar-EG',{day:'numeric',month:'short',timeZone:'UTC'});
+const xs=el('div'),sec=t=>{const h=el('h2',t),b=el('div'),f=el('div');xs.append(h,b,f);return[b,f]};
+const dl=el('datalist');dl.id='subs';N.slice(1).forEach(n=>dl.append(new Option(n)));xs.append(dl);
+const subj=()=>{const i=inp('المادة');i.setAttribute('list','subs');return i};
+const [rv]=sec('مراجعة الدروس');
+const [gr,gf]=sec('درجات الامتحانات'),gs=subj(),gv=inp('درجتك','number'),gm=inp('من كام','number');
+gf.append(row(gs,gv,gm,btn('سجّل',()=>{const v=+gv.value,m=+gm.value;if(!gs.value.trim()||gv.value===''||!(m>0)||v<0||v>m)return;(S.gr=S.gr||[]).push({s:gs.value.trim(),v,m});gv.value=gm.value='';done()})));
+const [pl,pf]=sec('جدول المذاكرة قبل الامتحان'),ps=subj(),pn=inp('عدد الدروس','number'),pd=inp('تاريخ الامتحان','date');
+pf.append(row(ps,pn,pd,btn('قسّم',()=>{const n=Math.floor(+pn.value);if(!ps.value.trim()||!(n>0)||!pd.value)return;(S.pl=S.pl||[]).push({s:ps.value.trim(),left:n,d:pd.value});pn.value='';done()})));
+const [ch]=sec('ساعات كل مادة (آخر 7 أيام)');
+function draw(){const t=today(),now=start+t*DAY;
+rv.textContent='';(S.td||[]).forEach(x=>{const n=x.rc||0;if(!x.ok||n>2)return;const due=x.at+[1,3,7][n];
+rv.append(t>=due?row(el('span','🔁 راجع: '+x.n),btn('راجعته',()=>{x.rc=n+1;done()})):row(el('small',x.n+': المراجعة الجاية '+ar(start+due*DAY))))});
+if(!rv.children.length)rv.append(el('small','علّم على درس في «الدروس والواجبات» وهفكرك تراجعه بعد يوم و3 أيام وأسبوع.'));
+gr.textContent='';const last={};(S.gr||[]).forEach((x,k)=>{const p=Math.round(x.v/x.m*100),o=last[x.s];last[x.s]=p;
+gr.append(row(el('span',`${x.s}: ${x.v} من ${x.m} (${p}%) ${o==null?'':p>o?'📈':p<o?'📉':'➖'}`),btn('امسح',()=>{S.gr.splice(k,1);done()})))});
+pl.textContent='';(S.pl||[]).forEach((x,k)=>{const days=Math.round((Date.parse(x.d)-now)/DAY),m=x.left<1?'خلصت كله ✅':days<0?'الامتحان عدّى':days==0?`الامتحان النهارده، فاضل ${x.left} درس`:`فاضل ${x.left} درس على ${days} يوم: ${Math.ceil(x.left/days)} في اليوم`;
+pl.append(row(el('span',x.s+': '+m),btn('خلصت درس',()=>{x.left=Math.max(0,x.left-1);done()}),btn('امسح',()=>{S.pl.splice(k,1);done()})))});
+const h=N.map(()=>0);for(let i=Math.max(0,t-6);i<=Math.min(t,D.length-1);i++)get(i).n.forEach((v,j)=>h[j]+=+v||0);
+const L=N.map((n,j)=>[n,h[j]]).slice(1).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);ch.textContent='';
+L.forEach(([n,v])=>{const bar=el('div');bar.style.cssText=`height:10px;border-radius:6px;background:var(--a);width:${v/L[0][1]*100}%`;const w=el('div');w.style.margin='8px 0';w.append(el('small',n+': '+(+v.toFixed(1))+' ساعة'),bar);ch.append(w)});
+if(!L.length)ch.append(el('small','لسه مفيش ساعات متسجلة.'))}
+q('td').addEventListener('change',()=>{(S.td||[]).forEach(x=>{if(x.ok&&x.at==null)x.at=today();if(!x.ok){delete x.at;delete x.rc}});done()});
+// السنن وقيام الليل (برا النسبة)
+const sn=el('details'),sb=el('div',null,'g');sn.append(el('summary','قيام الليل والسنن (اختياري)'),sb);q('checks').nextElementSibling.after(sn);
+const ph=q('checks').previousElementSibling,sync=()=>sn.classList.toggle('folded',q('checks').classList.contains('folded'));ph.addEventListener('click',sync);sync();
+const sunan=()=>{sb.textContent='';['سنة الفجر','الضحى','سنة الظهر','سنة المغرب','سنة العشاء','الوتر','قيام الليل'].forEach(n=>{const on=!!get(cur).sn?.[n],b=btn(n+(on?' ☑':' ☐'),()=>{edit(e=>{e.sn=e.sn||{};e.sn[n]=!on});sunan()});if(on)b.style.outline='3px solid var(--a)';sb.append(b)})};
+const d0=day;day=()=>{d0();sunan();draw()};
+const st0=stats;stats=()=>{st0();draw()};
+// ورقة السنن
+const paper=el('details');paper.append(el('summary','📄 السنن: كام ركعة وإمتى'));const pg=el('div',null,'z');
+[['سنة الفجر','ركعتين','بعد أذان الفجر وقبل الفرض'],['سنة الظهر','4 قبل (ركعتين ركعتين) و2 بعد','قبل الفرض وبعده'],['سنة المغرب','ركعتين','بعد الفرض'],['سنة العشاء','ركعتين','بعد الفرض'],['الضحى','أقلها ركعتين، ولحد 8 أو أكتر','من بعد الشروق بحوالي ربع ساعة لحد قبل الظهر بحوالي ربع ساعة'],['الوتر','أقله ركعة، وعدد فردي (3 أفضل من 1)','بعد العشاء لحد الفجر، ويكون آخر صلاتك بالليل'],['قيام الليل','ركعتين ركعتين من غير حد','بعد العشاء لحد الفجر، وأفضله التلت الأخير']].forEach(([n,c,w])=>{const d=el('div');d.style.cssText='border-bottom:1px solid var(--rline);padding:6px 0';d.append(el('b',n+': '+c),el('br'),el('span',w));pg.append(d)});
+pg.append(el('small','السنن المؤكدة 12 ركعة: 2 الفجر، و6 الظهر، و2 المغرب، و2 العشاء. العصر ملهوش سنة مؤكدة. وفيه اختلاف بين المذاهب في بعض التفاصيل، زي صفة الوتر وحكمه.'));pg.querySelector('small').style.color='inherit';paper.append(pg);sn.append(paper);
+// ملاحظات طايرة
+const note=q('note'),fl=el('div'),card=el('div'),fab=btn('📝',()=>{card.hidden=!card.hidden;if(!card.hidden)note.focus()});
+fl.style.cssText='position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;flex-direction:column;align-items:flex-start;gap:8px';
+card.hidden=true;card.style.cssText='width:min(260px,80vw);background:var(--card);border:2px solid var(--a);border-radius:14px;padding:8px;box-shadow:0 8px 24px #0004';
+fab.setAttribute('aria-label','ملاحظات اليوم');fab.style.cssText='width:52px;height:52px;border-radius:50%;font-size:22px;box-shadow:0 4px 12px #0005';
+note.rows=4;card.append(el('small','ملاحظات اليوم'),note);fl.append(card,fab);document.body.append(fl);document.querySelector('main').style.paddingBottom='90px';
+// قايمة المهام
+const list=el('div'),ti=inp('اكتب مهمة'),add=()=>{const v=ti.value.trim();if(!v)return;(S.todo=S.todo||[]).push({t:v});ti.value='';save();tasks()};
+const tasks=()=>{list.textContent='';(S.todo||[]).forEach((x,k)=>{const l=el('label'),c=el('input'),tx=el('span',' '+x.t);c.type='checkbox';c.checked=!!x.ok;l.style.flex='1';if(x.ok)tx.style.textDecoration='line-through';
+c.onchange=()=>{x.ok=c.checked;save();tasks()};l.append(c,tx);const r=row(l,btn('احذف',()=>{S.todo.splice(k,1);save();tasks()}));r.style.flexWrap='nowrap';list.append(r)})};
+ti.onkeydown=e=>{if(e.key=='Enter')add()};card.append(el('small','مهامي'),list,row(ti,btn('ضيف',add)));card.style.maxHeight='70vh';card.style.overflowY='auto';
+q('imp').addEventListener('click',tasks);tasks();
+// مكان الأقسام
+const place=()=>{q('tda').parentElement.after(xs);xs.classList.toggle('nostudy',location.hash!='#study')};
+addEventListener('hashchange',place);q('imp').addEventListener('click',()=>{draw();sunan()});
+sunan();draw();place();dispatchEvent(new Event('hashchange'))})();
 </script>
 </body></html>
