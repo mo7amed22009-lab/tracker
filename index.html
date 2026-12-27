@@ -365,7 +365,7 @@ addEventListener('hashchange',show);
 const fold=(h,els,key,open)=>{const name=h.textContent;let o=open;try{o=(localStorage.getItem('fold-'+key)??(open?'1':'0'))=='1'}catch(e){}
 const draw=()=>{h.textContent=name+(o?' ▲':' ▼');els.forEach(x=>x.classList.toggle('folded',!o))};h.classList.add('fold');h.setAttribute('role','button');h.tabIndex=0;
 h.onclick=()=>{o=!o;try{localStorage.setItem('fold-'+key,o?'1':'0')}catch(e){}draw()};h.onkeydown=e=>{if(e.key=='Enter')h.click()};draw()};
-const ch=q('checks');fold(prev(ch),[ch,ch.nextElementSibling],'pray2',true);fold(qib[0],qib.slice(1),'qibla',false);
+const ch=q('checks');fold(qib[0],qib.slice(1),'qibla',false);
 fold(prev(q('goals')),[q('goals')],'goals',false);const bk=q('bk');fold(prev(bk),[bk,bk.nextElementSibling,q('msg')],'backup',false);
 // fasting box only on days for fasting
 const fast=()=>{const h=D[cur][0],d=parseInt(h),w=new Date(start+cur*DAY).getUTCDay(),hj=h.includes('الحجة');
@@ -640,5 +640,12 @@ const draw=()=>{h.textContent=name+(o?' ▲':' ▼');b.classList.toggle('folded'
 h.classList.add('fold');h.setAttribute('role','button');h.tabIndex=0;
 h.onclick=()=>{o=!o;try{localStorage.setItem('fold-qada',o?'1':'0')}catch(e){}draw()};
 h.onkeydown=e=>{if(e.key=='Enter')h.click()};draw()})();
+</script>
+<script>
+(()=>{const c=document.getElementById('checks'),h=c.previousElementSibling,d=document.createElement('details'),m=document.createElement('summary');
+d.id='praybox';m.textContent='الصلاة والأذكار والصيام';
+const small=c.nextElementSibling,extra=small.nextElementSibling;h.replaceWith(d);d.append(m,c,small,extra);
+try{d.open=localStorage.getItem('praybox')!='0'}catch(e){d.open=true}
+d.ontoggle=()=>{try{localStorage.setItem('praybox',d.open?'1':'0')}catch(e){}};dispatchEvent(new Event('hashchange'))})();
 </script>
 </body></html>
