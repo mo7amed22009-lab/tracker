@@ -22,9 +22,9 @@ async function plan(ask){
         if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:'adhan',schedule:{at,allowWhileIdle:true}});
       });
     }
-    for(let i=0;i<7;i++)for(let h=8;h<=22;h+=2){
-      const at=new Date();at.setDate(at.getDate()+i);at.setHours(h,0,0,0);
-      if(at>new Date())list.push({id:1000+i*100+h,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:'salah_voice',schedule:{at,allowWhileIdle:true}});
+    for(let i=-1;i<4;i++)for(let t=8*60;t<=26*60;t+=10){
+      const at=new Date();at.setDate(at.getDate()+i);at.setHours(Math.floor(t/60),t%60,0,0);
+      if(at>new Date())list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:'salah_voice',schedule:{at,allowWhileIdle:true}});
     }
     await L.createChannel({id:'salah_voice',name:'الصلاة على النبي',sound:'salah.mp3',importance:4,visibility:1});
     await L.createChannel({id:'adhan',name:'الأذان',sound:'adhan.mp3',importance:5,visibility:1});
