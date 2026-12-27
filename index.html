@@ -241,12 +241,14 @@ q('excuse').onchange=()=>{edit(e=>e.x=q('excuse').checked)};
 q('exa').onclick=()=>{const n=q('exn').value.trim(),d=q('exd').value;if(!n||!d)return;S.ex.push({n,d});q('exn').value='';save();lists()};
 q('tda').onclick=()=>{const n=q('tdn').value.trim();if(!n)return;S.td.push({n});q('tdn').value='';save();lists()};
 q('imp').addEventListener('click',()=>{lists();day()});
-q('off').onclick=async()=>{const m=q('offmsg');m.textContent='بيحمّل... سيب الصفحة مفتوحة.';try{
-const c=await caches.open('tracker-offline-v1');await c.addAll(['./','index.html','cities.json','manifest.json']);
-const j=await(await fetch('https://api.alquran.cloud/v1/quran/quran-uthmani')).json(),L=j.data.surahs,put=(u,d)=>c.put(u,new Response(JSON.stringify({data:d}),{headers:{'Content-Type':'application/json'}}));
-await put(API,L.map(x=>({number:x.number,name:x.name})));for(const x of L)await put(API+'/'+x.number+'/quran-uthmani',x);
-for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);await c.addAll([...t.matchAll(/url\((https:[^)]+)\)/g)].map(x=>x[1]))}
-m.textContent='تمام، المصحف بقى متحفظ على الموبايل ✅'}catch(e){m.textContent='التحميل مكملش. اتأكد من النت وجرب تاني.'}};
+q('off').onclick=async()=>{const m=q('offmsg'),btn=q('off');if(!window.caches){m.textContent='المتصفح ده مبيدعمش الحفظ. افتح الموقع في Chrome.';return}
+btn.disabled=true;let n=0;try{const c=await caches.open('tracker-offline-v1');
+const data=async u=>{const hit=await c.match(u);if(hit)return(await hit.json()).data;for(let t=0;;t++){try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);await c.put(u,r.clone());return(await r.json()).data}catch(e){if(t==3)throw e;await new Promise(z=>setTimeout(z,3000*(t+1)))}}};
+await data(API);for(n=1;n<=114;n++){m.textContent=`بيحمّل سورة ${n} من 114...`;await data(API+'/'+n+'/quran-uthmani')}
+for(const u of ['./','index.html','cities.json','manifest.json'])try{await c.add(u)}catch(e){}
+try{for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);for(const x of t.matchAll(/url\((https:[^)]+)\)/g))await c.add(x[1])}}catch(e){}
+m.textContent='تمام، المصحف كله اتحفظ على الموبايل ✅'}catch(e){m.textContent=`التحميل وقف عند سورة ${n} (${e.message||e.name}). دوس تاني وهيكمل من مكانه.`}btn.disabled=false};
+
 try{q('sex').value=localStorage.getItem('sex')||''}catch(e){}
 const sx=()=>{q('exrow').hidden=q('qdbox').hidden=q('sex').value!='f'};q('sex').onchange=()=>{try{localStorage.setItem('sex',q('sex').value)}catch(e){}sx();stats()};sx();lists();day()})();
 </script>
