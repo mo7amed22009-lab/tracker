@@ -51,6 +51,13 @@ input,textarea,select,#sura,summary,#checks button{border:1px solid var(--line)}
 body{background:color-mix(in srgb,var(--a) 9%,var(--bg))}h2{color:color-mix(in srgb,var(--a) 55%,var(--ink))}
 #clr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#clr button{width:36px;height:36px;border-radius:50%;padding:0;border:2px solid var(--card)}#clr input{width:52px;height:40px;padding:2px}
 #sum p{margin:6px 0;line-height:1.4}#sum .row{margin:2px 0}
+#more .row{flex-wrap:wrap}#more .row input:not([type=checkbox]){flex:1;min-width:0}
+.nostudy{display:none!important}body:not(.st) #nums>:not(:first-child),body.st #nums>:first-child{display:none!important}.row{flex-wrap:wrap}#exn,#exd,#tdn{flex:1;min-width:0}
+#mushaf>summary{background:linear-gradient(135deg,#0f5b46,#1f8a68);color:#fff7df;border-color:#d4af37}
+details:has(>#am)>summary{background:linear-gradient(135deg,#ffe7a3,#ffb36b 55%,#9fd3f5);color:#3a2400;border-color:#f59e0b}
+details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,#c2577a);color:#fff;border-color:#8b5cf6}
+#am .z{background:#fff6dc;color:#3a2a08;border-color:#f3c969}
+#pm .z{background:#211d3f;color:#eee9ff;border-color:#4c3f8f}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -66,6 +73,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <h2>مواقيت الصلاة</h2>
 <div class="row"><select id="city" aria-label="المدينة"><option value="">اختار مدينتك</option></select><button id="loc">حدد مكاني</button></div>
 <div id="times" class="g"></div><small id="pmsg">اختار المدينة عشان يوصلك إشعار الأذان.</small>
+<button id="adb" style="width:100%"></button><small id="adm"></small>
 <h2>اتجاه القبلة</h2><div class="row"><button id="qb">شغّل البوصلة</button><span id="qarrow" style="font-size:40px;display:inline-block">⬆️</span></div><small id="qtext">حدد مكانك أو اختار مدينتك الأول.</small>
 <h2>السبحة</h2><button id="tas" style="width:100%;font-size:40px;padding:22px">0</button><div class="row"><small>دوس على العداد</small><button id="tzero">صفّر</button></div>
 <h2>خطة الختمة</h2><div class="row"><label for="kdays">أختم في (يوم)</label><input type="number" id="kdays" min="1" value="30"><button id="kstart">ابدأ خطة</button></div><div id="kinfo"></div><button id="kdone" hidden>قرأت ورد النهارده</button>
@@ -180,15 +188,24 @@ const R=[['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Alafasy_128kb
 R.forEach(q=>$('qari').add(new Option(q[1],q[0])));if(R.some(q=>q[0]==load('qari')))$('qari').value=load('qari');
 let vs=1,reading=false;const pad=v=>String(v).padStart(3,'0');
 const full=()=>$('qari').value.startsWith('http');
-function cue(a,play){vs=a;const au=$('au');if(full()){const u=$('qari').value+pad(want)+'.mp3';if(au.getAttribute('src')!=u)au.src=u;$('amsg').textContent='القارئ ده بيقرأ السورة كاملة من غير تظليل الآيات.';if(play)au.play().catch(()=>{});paint();return}au.src=`https://everyayah.com/data/${$('qari').value}/${pad(want)}${pad(a)}.mp3`;$('amsg').textContent='';if(play)au.play().catch(()=>{});paint()}
+function cue(a,play){vs=a;const au=$('au');if(full()){const u=$('qari').value+pad(want)+'.mp3';if(au.getAttribute('src')!=u)au.src=u;const t=timing();$('amsg').textContent=t.k?'':'القارئ ده مفيش له توقيت آيات، فمش هيظلل.';t.p.then(()=>{if(t!=tim||vs!=a)return;const x=t.a.find(y=>+y.ayah==a);if(a==1)au.currentTime=0;else if(x)au.currentTime=x.start_time/1000;if(play)au.play().catch(()=>{})});paint();return}au.src=`https://everyayah.com/data/${$('qari').value}/${pad(want)}${pad(a)}.mp3`;$('amsg').textContent='';if(play)au.play().catch(()=>{});paint()}
 function audio(n){$('au').pause();reading=false;cue(1)}
 $('au').onplay=()=>{reading=!full();paint()};
 $('au').onended=()=>{if(full())return;if(vs<$('ayat').children.length)cue(vs+1,true);else{reading=false;cue(1)}};
 $('au').onerror=()=>{$('amsg').textContent='التلاوة محملتش. اتأكد من النت أو غيّر القارئ.'};
 $('qari').onchange=()=>{const play=!$('au').paused;$('au').pause();reading=false;store('qari',$('qari').value);cue(vs,play)};
-fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then(r=>{const g=document.createElement('optgroup');g.label='كل القراء (السورة كاملة)';
-r.reciters.map(x=>{const m=x.moshaf.filter(m=>m.surah_total==114),h=m.find(m=>m.name.includes('حفص'))||m[0];return h&&[x.name+(h.name.includes('حفص')?'':' ('+h.name+')'),h.server]}).filter(Boolean).sort((a,b)=>a[0].localeCompare(b[0],'ar')).forEach(q=>g.append(new Option(q[0],q[1])));
-$('qari').append(g);const v=load('qari');if(v&&v.startsWith('http')){$('qari').value=v;if($('au').paused)cue(vs)}}).catch(()=>{});
+const MQ='https://mp3quran.net/api/v3/',j=u=>fetch(MQ+u).then(r=>r.json()),norm=u=>u.replace(/^https?:/,'').replace(/\/?$/,'/');
+Promise.all([j('ayat_timing/reads').catch(()=>[]),j('reciters?language=ar')]).then(([T,r])=>{
+const all=r.reciters.flatMap(x=>x.moshaf.filter(m=>m.surah_total==114).map(m=>({n:x.name+(m.name.includes('حفص')?'':' ('+m.name+')'),u:m.server})));
+const timed=(Array.isArray(T)?T:T.reads||[]).filter(t=>t.folder_url).map(t=>({n:all.find(x=>norm(x.u)==norm(t.folder_url))?.n||t.name,u:norm(t.folder_url),id:t.id}));
+const have=new Set(timed.map(t=>norm(t.u)));
+for(const[label,L]of[['قراء بتظليل الآيات',timed],['قراء من غير تظليل',all.filter(x=>!have.has(norm(x.u)))]]){if(!L.length)continue;const g=document.createElement('optgroup');g.label=label;
+L.sort((a,b)=>a.n.localeCompare(b.n,'ar')).forEach(q=>{const o=new Option(q.n,q.u.startsWith('//')?'https:'+q.u:q.u);if(q.id)o.dataset.read=q.id;g.append(o)});$('qari').append(g)}
+const v=load('qari');if(v&&v.startsWith('http')){$('qari').value=v;if($('au').paused)cue(vs)}}).catch(()=>{});
+let tim={k:'',a:[],p:Promise.resolve()};
+function timing(){const id=$('qari').selectedOptions[0]?.dataset.read,k=id?id+':'+want:'';if(tim.k==k)return tim;const t=tim={k,a:[],p:Promise.resolve()};
+if(k)t.p=fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${want}&read=${id}`).then(r=>r.json()).then(r=>{t.a=Array.isArray(r)?r:r.ayat_timing||r.result?.ayat_timing||[]}).catch(()=>{t.k=''});return t}
+$('au').addEventListener('timeupdate',()=>{const au=$('au');if(!full()||au.paused)return;const ms=au.currentTime*1000,x=tim.a.find(t=>ms>=t.start_time&&ms<t.end_time);if(x&&+x.ayah>0&&(+x.ayah!=vs||!reading)){vs=+x.ayah;reading=true;paint()}});
 let fs=+load('fs')||1;
 const size=d=>{fs=Math.min(1.8,Math.max(.8,fs+d));document.body.style.setProperty('--fs',fs);store('fs',fs)};
 $('fm').onclick=()=>size(-.1);$('fp').onclick=()=>size(.1);size(0);
@@ -200,7 +217,7 @@ $('tm').onclick=()=>{if(!T)T={t:Date.now(),j:+$('sub').value};else{const i=Math.
 setInterval(clock,1000);clock();stats();
 let cities=[],here=null;try{here=JSON.parse(load('here'))}catch(e){}
 async function times(){const c=cities.find(x=>x.id==load('city'));if(!c){$('times').textContent='';return}const p=here||c;
-try{const r=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lng}&method=${c.m}`)).json(),T=r.data.timings;
+try{const r=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lng}&method=${c.m}`)).json(),T=r.data.timings;window.ptimes=T;
 $('times').innerHTML=Object.entries({Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'}).map(([k,n])=>`<div class="z">${n}<br><b>${T[k].slice(0,5)}</b></div>`).join('');
 $('pmsg').textContent=(here?'المواقيت حسب مكانك، وإشعار الأذان بتوقيت ':'المواقيت وإشعار الأذان بتوقيت ')+c.n}catch(e){$('pmsg').textContent='المواقيت محملتش. اتأكد من النت.'}}
 function pick(id){store('city',id);$('city').value=id;OneSignalDeferred.push(o=>{id?o.User.addTag('city',id):o.User.removeTag('city')});times()}
@@ -283,7 +300,7 @@ if(y==2){const e=f('elc').value;return tracks[f('trk').value]&&e?ids('عربي,�
 const t=third[f('shu').value];return t?ids(t[1]):[]}
 function shown(){if(!sw.checked)return[];const v=list();return v.includes(6)&&!f('lang').value?[]:v}
 const st=document.createElement('style');st.textContent='#sw,#see{appearance:none;width:50px;height:28px;border-radius:20px;background:var(--line);position:relative;padding:0;cursor:pointer;direction:ltr}#sw::after,#see::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}#sw:checked,#see:checked{background:var(--a)}#sw:checked::after,#see:checked::after{left:25px}[hidden]{display:none!important}';document.head.append(st);
-sw.checked=load('sw')!='0';
+sw.checked=true;sw.closest('label').hidden=true;
 const baseStats=stats,baseDay=day,prevScore=score;
 score=i=>{if(sw.checked)return prevScore(i);const e=get(i),[h,o]=D[i],girl=load('sex')=='f';
 const due=e.c[0]==1||h.includes('رمضان')||(o.includes('صيام')&&!o.includes('لا صيام'));const den=e.x&&girl?3:due?11:10;
@@ -304,5 +321,24 @@ sw.onchange=()=>{keep('sw',sw.checked?'1':'0');apply()};see.onchange=()=>{keep('
 box.querySelectorAll('select').forEach(x=>x.onchange=()=>{keep(x.id,x.value);apply()});
 q('imp').addEventListener('click',apply);q('sex').addEventListener('change',()=>stats());
 q('nums').append(box);apply()})();
+</script>
+<script>
+(()=>{const q=id=>document.getElementById(id),main=document.querySelector('main'),note=q('note');
+const trio=id=>[q(id).previousElementSibling,q(id),q(id).nextElementSibling];
+const t=q('sub').closest('.row'),study=[note.previousElementSibling.previousElementSibling,q('nums'),note,t.previousElementSibling,t,...trio('ex'),...trio('td')];
+study[study.length-1].after();note.after(...study.slice(3));
+const b=document.createElement('button');b.style.width='100%';q('nums').after(b);const head=study[0];
+const keep=new Set([b,q('dt').parentElement,q('info'),head,q('nums'),...study.slice(3)]),only=study.slice(3);
+const show=()=>{const on=location.hash=='#study';b.textContent=on?'→':'📚 المذاكرة';b.setAttribute('aria-label',on?'رجوع':'المذاكرة');b.style.width=on?'auto':'100%';b.style.fontSize=on?'24px':'';if(on)main.prepend(b);else q('nums').after(b);for(const x of main.children)x.classList.toggle('nostudy',on&&!keep.has(x));only.forEach(x=>x.classList.toggle('nostudy',!on));document.body.classList.toggle('st',on);head.textContent=on?'المذاكرة':'ورد القرآن';scrollTo(0,0)};
+b.onclick=()=>{location.hash=location.hash=='#study'?'':'study'};addEventListener('hashchange',show);show()})();
+</script>
+<script>
+(()=>{const q=id=>document.getElementById(id),au=new Audio('adhan.mp3');let on=false,last='';
+const show=()=>{q('adb').textContent=!au.paused&&!au.muted?'⏹ وقّف الأذان':on?'🔊 صوت الأذان شغال (دوس تقفله)':'🔇 شغّل صوت الأذان والموقع مفتوح'};
+au.onended=au.onpause=au.onplaying=show;
+q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;q('adm').textContent='';return show()}
+try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='ملف adhan.mp3 مش موجود أو المتصفح منع الصوت.'}show()};
+setInterval(()=>{if(!on||!window.ptimes)return;const d=new Date(),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k=d.toDateString()+h;
+if(k!=last&&['Fajr','Dhuhr','Asr','Maghrib','Isha'].some(p=>window.ptimes[p].slice(0,5)==h)){last=k;au.currentTime=0;au.play().catch(()=>{})}},10000);show()})();
 </script>
 </body></html>
