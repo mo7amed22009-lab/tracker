@@ -128,7 +128,7 @@ function checks(){const e=get(cur);$('checks').innerHTML='';C.forEach((n,j)=>{co
 b.onclick=()=>{edit(x=>x.c[j]=(v+1)%3);checks()};$('checks').append(b)})}
 function field(box,label,val,set){const l=document.createElement('label');l.className='row';l.textContent=label;const x=document.createElement('input');x.type='number';x.min=0;x.step='any';x.inputMode='decimal';x.value=val??'';x.oninput=()=>set(x.value);l.append(x);box.append(l)}
 function stats(){extra();$('pc').textContent=Math.round(score(cur)*100)+'%';
-const M={},tot=Array(7).fill(0);let all={p:0,a:0,f:0,s:0,n:0};
+const M={},tot=Array(N.length).fill(0);let all={p:0,a:0,f:0,s:0,n:0};
 D.forEach((_,i)=>{const e=get(i),m=iso(i).slice(0,7),r=M[m]||(M[m]={p:0,a:0,f:0,s:0,n:0});
 for(const t of[r,all]){t.p+=[1,4,5,7,8].filter(j=>e.c[j]==1).length;t.a+=[3,6].filter(j=>e.c[j]==1).length;t.f+=e.c[0]==1;t.s+=score(i);t.n++}
 e.n.forEach((v,j)=>tot[j]+=+v||0)});
@@ -249,5 +249,53 @@ for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){cons
 m.textContent='تمام، المصحف بقى متحفظ على الموبايل ✅'}catch(e){m.textContent='التحميل مكملش. اتأكد من النت وجرب تاني.'}};
 try{q('sex').value=localStorage.getItem('sex')||''}catch(e){}
 const sx=()=>{q('exrow').hidden=q('qdbox').hidden=q('sex').value!='f'};q('sex').onchange=()=>{try{localStorage.setItem('sex',q('sex').value)}catch(e){}sx();stats()};sx();lists();day()})();
+</script>
+<script>
+(()=>{const q=id=>document.getElementById(id),load=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+N.push('أحياء','جغرافيا','تاريخ','إحصاء','دين','علم نفس واجتماع','علوم','دراسات اجتماعية','حاسب وبرمجة','علوم متكاملة','فلسفة ومنطق','محاسبة','إدارة أعمال','ثقافة مالية','اكتشف');
+const ids=t=>t.split(',').map(n=>n=='لغة'?6:N.indexOf(n));
+N[1]='عربي';
+const low='عربي,إنجليزي,رياضة,دين',up=low+',علوم,دراسات اجتماعية,حاسب وبرمجة';
+const tracks={med:['الطب وعلوم الحياة',['فيزياء','رياضة']],eng:['الهندسة وعلوم الحاسب',['كيمياء','حاسب وبرمجة']],biz:['الأعمال',['محاسبة','إدارة أعمال']],art:['الآداب والفنون',['علم نفس واجتماع','لغة']]};
+const third={sci:['علمي علوم','عربي,إنجليزي,أحياء,كيمياء,فيزياء,لغة,دين'],math:['علمي رياضة','عربي,إنجليزي,رياضة,كيمياء,فيزياء,لغة,دين'],lit:['أدبي','عربي,إنجليزي,تاريخ,جغرافيا,إحصاء,علم نفس واجتماع,لغة,دين']};
+const box=document.createElement('div');
+const sel=(id,label)=>`<label class="row" id="${id}r">${label}<select id="${id}"></select></label>`;
+box.innerHTML='<label class="row">بتدرس ولا لأ؟<input type="checkbox" role="switch" id="sw"></label><div id="shb">'+sel('stg','المرحلة')+sel('yr','السنة')+sel('trk','المسار')+sel('elc','مادة التخصص')+sel('shu','الشعبة')+sel('lang','اللغة التانية')+'<label class="row" id="seer">إظهار المواد<input type="checkbox" role="switch" id="see"></label></div>';
+const f=id=>box.querySelector('#'+id),sw=f('sw'),see=f('see');see.checked=load('see')!='0';
+const fill=(id,list)=>{const x=f(id),old=x.value||load(id);x.textContent='';list.forEach(([v,t])=>x.add(new Option(t,v)));if(list.some(o=>o[0]==old))x.value=old};
+const nums=(n)=>Array.from({length:n},(_,i)=>[String(i+1),'سنة '+['أولى','تانية','تالتة','رابعة','خامسة','سادسة'][i]]);
+function options(){const q0=[['','اختار']],opt=(id,list)=>fill(id,q0.concat(list));
+opt('stg',[['p','ابتدائي'],['m','إعدادي'],['s','ثانوي']]);const g=f('stg').value;opt('yr',g?nums(g=='p'?6:3):[]);const y=g?f('yr').value:'';
+opt('trk',Object.entries(tracks).map(([k,v])=>[k,v[0]]));const t=tracks[f('trk').value];opt('elc',t?t[1].map(n=>[n,n=='لغة'?'لغة أجنبية تانية':n]):[]);
+opt('shu',Object.entries(third).map(([k,v])=>[k,v[0]]));opt('lang',['فرنساوي','ألماني','إسباني'].map(n=>[n,n]));
+const two=g=='s'&&y=='2',three=g=='s'&&y=='3';f('yrr').hidden=!g;f('trkr').hidden=!two;f('elcr').hidden=!(two&&t);f('shur').hidden=!three;f('langr').hidden=!list().includes(6);f('seer').hidden=!shown().length}
+function list(){const g=f('stg').value,y=+f('yr').value;
+if(!g||!y)return[];if(g=='p')return ids(y<4?low+',اكتشف':up);if(g=='m')return ids(up);
+if(y==1)return ids('عربي,إنجليزي,رياضة,علوم متكاملة,تاريخ,فلسفة ومنطق,لغة,حاسب وبرمجة,دين');
+if(y==2){const e=f('elc').value;return tracks[f('trk').value]&&e?ids('عربي,إنجليزي,تاريخ,'+e+',دين,ثقافة مالية'):[]}
+const t=third[f('shu').value];return t?ids(t[1]):[]}
+function shown(){if(!sw.checked)return[];const v=list();return v.includes(6)&&!f('lang').value?[]:v}
+const st=document.createElement('style');st.textContent='#sw,#see{appearance:none;width:50px;height:28px;border-radius:20px;background:var(--line);position:relative;padding:0;cursor:pointer;direction:ltr}#sw::after,#see::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}#sw:checked,#see:checked{background:var(--a)}#sw:checked::after,#see:checked::after{left:25px}[hidden]{display:none!important}';document.head.append(st);
+sw.checked=load('sw')!='0';
+const baseStats=stats,baseDay=day,prevScore=score;
+score=i=>{if(sw.checked)return prevScore(i);const e=get(i),[h,o]=D[i],girl=load('sex')=='f';
+const due=e.c[0]==1||h.includes('رمضان')||(o.includes('صيام')&&!o.includes('لا صيام'));const den=e.x&&girl?3:due?11:10;
+const study=Math.min(1,e.n.slice(1).reduce((a,b)=>a+(+b||0),0)/S.g[1]||0);return Math.max(0,(prevScore(i)*den-study)/(den-1))};
+const after=sib=>[sib,sib&&sib.nextElementSibling,sib&&sib.nextElementSibling&&sib.nextElementSibling.nextElementSibling];
+function hideStudy(){const off=!sw.checked,v=shown();
+const set=(els)=>els.forEach(x=>x&&(x.hidden=off));
+const h=q('sub').closest('.row');[h.previousElementSibling,h].forEach(x=>x.hidden=off||!v.length);
+for(const id of['ex','td']){const x=q(id);set([x.previousElementSibling,x,x.nextElementSibling])}
+const g=q('goals').children[1];if(g)g.hidden=off;
+q('sum').querySelectorAll('.row').forEach((r,j)=>{if(j)r.hidden=off||(!v.includes(j)&&!+r.querySelector('b').textContent)})}
+stats=()=>{baseStats();hideStudy()};
+day=()=>{baseDay();const rows=[...q('nums').children].filter(x=>x!==box),v=shown();
+rows.slice(1).forEach((r,i)=>r.hidden=!see.checked||!v.includes(i+1));v.forEach(j=>q('nums').append(rows[j]));q('nums').insertBefore(box,rows[0].nextSibling);
+const sub=q('sub'),old=sub.value;sub.textContent='';v.forEach(j=>sub.add(new Option(N[j],j)));if(v.includes(+old))sub.value=old;hideStudy()};
+function apply(){options();N[6]=f('lang').value||'لغة تانية';f('shb').hidden=!sw.checked;day()}
+sw.onchange=()=>{keep('sw',sw.checked?'1':'0');apply()};see.onchange=()=>{keep('see',see.checked?'1':'0');day()};
+box.querySelectorAll('select').forEach(x=>x.onchange=()=>{keep(x.id,x.value);apply()});
+q('imp').addEventListener('click',apply);q('sex').addEventListener('change',()=>stats());
+q('nums').append(box);apply()})();
 </script>
 </body></html>
