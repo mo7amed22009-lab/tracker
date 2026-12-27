@@ -50,6 +50,7 @@ input,textarea,select,#sura,summary,#checks button{border:1px solid var(--line)}
 #ayat span.rd{background:#e9b94966;border-radius:6px}
 body{background:color-mix(in srgb,var(--a) 9%,var(--bg))}h2{color:color-mix(in srgb,var(--a) 55%,var(--ink))}
 #clr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#clr button{width:36px;height:36px;border-radius:50%;padding:0;border:2px solid var(--card)}#clr input{width:52px;height:40px;padding:2px}
+#sum p{margin:6px 0;line-height:1.4}#sum .row{margin:2px 0}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -77,7 +78,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 <textarea id="note" rows="2" placeholder="ملاحظات" aria-label="ملاحظات"></textarea>
 <h2>مؤقت المذاكرة</h2><div class="row"><select id="sub" aria-label="المادة"></select><b id="clock">00:00</b><button id="tm">ابدأ</button></div>
 <h2>آخر 7 أيام</h2><div id="wk"></div>
-<h2>الملخص</h2><div id="sum"></div>
+<details id="sumbox"><summary>الملخص</summary><div id="sum"></div></details>
 <h2>الأهداف</h2><div id="goals"></div>
 <h2>نسخة احتياطية</h2><textarea id="bk" rows="3" aria-label="نص النسخة الاحتياطية"></textarea>
 <div class="row"><button id="exp">اعرض بياناتي للنسخ</button><button id="imp">استرجع من النص</button></div><small id="msg">بياناتك محفوظة على الجهاز ده بس.</small>
