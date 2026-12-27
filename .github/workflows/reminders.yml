@@ -2,7 +2,7 @@ name: reminders
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 10-22/2 * * *"
+    - cron: "41 0 * * *"
       timezone: "Africa/Cairo"
 jobs:
   send:
@@ -10,10 +10,23 @@ jobs:
     steps:
       - env:
           KEY: ${{ secrets.ONESIGNAL_KEY }}
+          STEP: "10"
         run: |
-          RES=$(curl -sS https://api.onesignal.com/notifications \
-            -H "Authorization: Key $KEY" \
-            -H "Content-Type: application/json" \
-            -d "{\"app_id\":\"5b009680-68ea-4837-b3e4-9010488aedd6\",\"target_channel\":\"push\",\"included_segments\":[\"Total Users\"],\"contents\":{\"en\":\"اللهم صل وسلم على نبينا محمد ﷺ\"}}")
-          echo "$RES"
-          echo "$RES" | grep -q '"id":"[^"]'
+          D=$(TZ=Africa/Cairo date +%F)
+          T=$(TZ=Africa/Cairo date -d "$D 08:00" +%s)
+          END=$(TZ=Africa/Cairo date -d "$D 22:00" +%s)
+          while [ "$T" -le "$END" ]; do
+            if [ "$T" -gt "$(date +%s)" ]; then
+              AT=$(date -u -d "@$T" "+%Y-%m-%d %H:%M:%S GMT+0000")
+              U=$(echo "salawat-$T" | md5sum)
+              U="${U:0:8}-${U:8:4}-4${U:13:3}-a${U:17:3}-${U:20:12}"
+              CODE=$(curl -sS -o res.json -w '%{http_code}' https://api.onesignal.com/notifications \
+                -H "Authorization: Key $KEY" \
+                -H "Content-Type: application/json" \
+                -d "{\"app_id\":\"5b009680-68ea-4837-b3e4-9010488aedd6\",\"target_channel\":\"push\",\"included_segments\":[\"Total Users\"],\"idempotency_key\":\"$U\",\"send_after\":\"$AT\",\"ttl\":540,\"contents\":{\"en\":\"اللهم صل وسلم على نبينا محمد ﷺ\"}}")
+              echo "$AT $CODE $(cat res.json)"
+              [ "$CODE" = 200 ] || exit 1
+              sleep 0.3
+            fi
+            T=$((T + STEP * 60))
+          done
