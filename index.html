@@ -179,12 +179,16 @@ $('gomark').onclick=()=>{if(!mark||!$('sura').length){$('qmsg').textContent=mark
 const R=[['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد']];
 R.forEach(q=>$('qari').add(new Option(q[1],q[0])));if(R.some(q=>q[0]==load('qari')))$('qari').value=load('qari');
 let vs=1,reading=false;const pad=v=>String(v).padStart(3,'0');
-function cue(a,play){vs=a;const au=$('au');au.src=`https://everyayah.com/data/${$('qari').value}/${pad(want)}${pad(a)}.mp3`;$('amsg').textContent='';if(play)au.play().catch(()=>{});paint()}
+const full=()=>$('qari').value.startsWith('http');
+function cue(a,play){vs=a;const au=$('au');if(full()){const u=$('qari').value+pad(want)+'.mp3';if(au.getAttribute('src')!=u)au.src=u;$('amsg').textContent='القارئ ده بيقرأ السورة كاملة من غير تظليل الآيات.';if(play)au.play().catch(()=>{});paint();return}au.src=`https://everyayah.com/data/${$('qari').value}/${pad(want)}${pad(a)}.mp3`;$('amsg').textContent='';if(play)au.play().catch(()=>{});paint()}
 function audio(n){$('au').pause();reading=false;cue(1)}
-$('au').onplay=()=>{reading=true;paint()};
-$('au').onended=()=>{if(vs<$('ayat').children.length)cue(vs+1,true);else{reading=false;cue(1)}};
+$('au').onplay=()=>{reading=!full();paint()};
+$('au').onended=()=>{if(full())return;if(vs<$('ayat').children.length)cue(vs+1,true);else{reading=false;cue(1)}};
 $('au').onerror=()=>{$('amsg').textContent='التلاوة محملتش. اتأكد من النت أو غيّر القارئ.'};
-$('qari').onchange=()=>{store('qari',$('qari').value);cue(vs,!$('au').paused)};
+$('qari').onchange=()=>{const play=!$('au').paused;$('au').pause();reading=false;store('qari',$('qari').value);cue(vs,play)};
+fetch('https://mp3quran.net/api/v3/reciters?language=ar').then(r=>r.json()).then(r=>{const g=document.createElement('optgroup');g.label='كل القراء (السورة كاملة)';
+r.reciters.map(x=>{const m=x.moshaf.filter(m=>m.surah_total==114),h=m.find(m=>m.name.includes('حفص'))||m[0];return h&&[x.name+(h.name.includes('حفص')?'':' ('+h.name+')'),h.server]}).filter(Boolean).sort((a,b)=>a[0].localeCompare(b[0],'ar')).forEach(q=>g.append(new Option(q[0],q[1])));
+$('qari').append(g);const v=load('qari');if(v&&v.startsWith('http')){$('qari').value=v;if($('au').paused)cue(vs)}}).catch(()=>{});
 let fs=+load('fs')||1;
 const size=d=>{fs=Math.min(1.8,Math.max(.8,fs+d));document.body.style.setProperty('--fs',fs);store('fs',fs)};
 $('fm').onclick=()=>size(-.1);$('fp').onclick=()=>size(.1);size(0);
