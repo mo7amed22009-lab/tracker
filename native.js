@@ -57,7 +57,7 @@ const ch=async type=>{
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
-const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama')])].join('|'):''};
+const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama'),localStorage.getItem('adj')])].join('|'):''};
 async function plan(ask){
   if(busy)return;busy=true;
   try{
@@ -76,7 +76,7 @@ async function plan(ask){
       const date=[d.getDate(),d.getMonth()+1,d.getFullYear()].map(v=>String(v).padStart(2,'0')).join('-');
       const r=await(await fetch(`https://api.aladhan.com/v1/timings/${date}?latitude=${pos.lat}&longitude=${pos.lng}&method=${c.m}`)).json();
       Object.keys(names).forEach((n,j)=>{
-        const [h,m]=r.data.timings[n].slice(0,5).split(':'),at=new Date(d);at.setHours(+h,+m,0,0);
+        const [h,m]=window.adjT(n,r.data.timings[n]).split(':'),at=new Date(d);at.setHours(+h,+m,0,0);
         adhans.push(+at);
         const later=new Date(+at+iq[n]*60000);
         if(iq.on&&later>new Date())list.push({id:30000+i*10+j,title:'حان وقت إقامة '+names[n],body:c.n,channelId:iCh,schedule:{at:later,allowWhileIdle:true}});
