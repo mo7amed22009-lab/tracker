@@ -16,6 +16,7 @@ const ramBar=bar();document.getElementById('info').after(ramBar);
 const ramTick=()=>{const c=[...document.querySelectorAll('#info span')].find(x=>x!==ramBar&&x.textContent.startsWith('🌙'));if(c){c.style.display='none';ramBar.textContent=c.textContent}ramBar.style.display=ramBar.textContent?'':'none'};
 ramTick();setInterval(ramTick,1000);
 const C=window.Capacitor,L=C&&C.Plugins&&C.Plugins.LocalNotifications;if(!L)return;
+const up=document.querySelector('input[type=file][accept="audio/*"]');if(up)[up.previousElementSibling,up,up.nextElementSibling,up.nextElementSibling.nextElementSibling].forEach(x=>x&&(x.style.display='none'));
 const old=document.getElementById('adb');if(old)old.style.display='none';
 const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
 let done='',busy=false;
@@ -40,7 +41,7 @@ async function plan(ask){
     }
     for(let i=-1;i<3;i++)for(let t=8*60;t<=26*60;t+=10){
       const at=new Date();at.setDate(at.getDate()+i);at.setHours(Math.floor(t/60),t%60,0,0);
-      if(at>new Date())list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:'salah_voice',schedule:{at,allowWhileIdle:true}});
+      if(at>new Date()&&!list.some(n=>n.channelId==='adhan'&&Math.abs(n.schedule.at-at)<=10*60000))list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:'salah_voice',schedule:{at,allowWhileIdle:true}});
     }
     await L.createChannel({id:'salah_voice',name:'الصلاة على النبي',sound:'salah.mp3',importance:4,visibility:1});
     await L.createChannel({id:'adhan',name:'الأذان',sound:'adhan.mp3',importance:5,visibility:1});
