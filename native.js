@@ -57,7 +57,7 @@ const ch=async type=>{
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
-const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n))])].join('|'):''};
+const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama')])].join('|'):''};
 async function plan(ask){
   if(busy)return;busy=true;
   try{
@@ -69,18 +69,23 @@ async function plan(ask){
     const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),dCh=DAY_SND?await ch('adhan2'):aCh,every=sal().every;
     const own={};
     for(const n of Object.keys(names)){if(!localStorage.getItem('cust-'+n))continue;own[n]='c_p_'+n;await L.createChannel({id:own[n],name:'أذان '+names[n]+' (بتاعي)',importance:5,visibility:1,sound:(DAY_SND&&n!=='Fajr'?snd().adhan2:snd().adhan)+'.mp3'})}
+    const iq=window.iqamaCfg(),ownIq=!!localStorage.getItem('cust-iqama'),iCh=ownIq?'c_iq_own':'c_iq',adhans=[];
+    if(iq.on)await L.createChannel({id:iCh,name:ownIq?'الإقامة (بتاعي)':'الإقامة',importance:5,visibility:1,sound:'lesson.mp3'});
     for(let i=0;i<7;i++){
       const d=new Date();d.setDate(d.getDate()+i);
       const date=[d.getDate(),d.getMonth()+1,d.getFullYear()].map(v=>String(v).padStart(2,'0')).join('-');
       const r=await(await fetch(`https://api.aladhan.com/v1/timings/${date}?latitude=${pos.lat}&longitude=${pos.lng}&method=${c.m}`)).json();
       Object.keys(names).forEach((n,j)=>{
         const [h,m]=r.data.timings[n].slice(0,5).split(':'),at=new Date(d);at.setHours(+h,+m,0,0);
+        adhans.push(+at);
+        const later=new Date(+at+iq[n]*60000);
+        if(iq.on&&later>new Date())list.push({id:30000+i*10+j,title:'حان وقت إقامة '+names[n],body:c.n,channelId:iCh,schedule:{at:later,allowWhileIdle:true}});
         if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
     for(let i=-1;i<3;i++)for(let t=8*60;t<=26*60&&sal().on;t+=every){
       const at=new Date();at.setDate(at.getDate()+i);at.setHours(Math.floor(t/60),t%60,0,0);
-      if(at>new Date()&&!list.some(n=>n.adhan&&Math.abs(n.schedule.at-at)<=10*60000))list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:sCh,schedule:{at,allowWhileIdle:true}});
+      if(at>new Date()&&!adhans.some(a=>at-a>=-10*60000&&at-a<=30*60000))list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:sCh,schedule:{at,allowWhileIdle:true}});
     }
     const old=(await L.getPending()).notifications;
     const mine=old.filter(n=>n.id<900000);

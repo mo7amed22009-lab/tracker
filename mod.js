@@ -55,7 +55,36 @@ window.addMine=(page,k,n,redraw,stop)=>{
   const del=btn('امسح',async()=>{test.pause();await tx('readwrite',s=>s.delete('adhan-'+k));delete window.myAdhan[k];st('snd-'+k,null);st('cust-'+k,null);redraw()});
   const r=el('div',null,'row');r.append(el('span',mine.name),play,pick,del);box.append(r)}
  box.append(el('small','الملف ده بيشتغل من شاشة الأذان والتطبيق مفتوح. ولو التطبيق مقفول: من إعدادات الموبايل ← إشعارات التطبيق ← «أذان '+n+' (بتاعي)» ← الصوت، واختار نفس الملف.'),msg);page.append(box)};
-const pt=q('city').parentElement;const goS=btn('📁 ضيف أذانك لكل صلاة',()=>location.hash='sounds');goS.style.width='100%';q('adt').after(goS);
+
+/* الإقامة */
+const NAMES={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+window.iqamaCfg=()=>{const d={on:true,Fajr:20,Dhuhr:15,Asr:15,Maghrib:10,Isha:15};try{return Object.assign(d,JSON.parse(ld('iqama')))}catch(e){return d}};
+const iqBox=el('div',null,'z'),iqAu=new Audio('lesson.mp3');let iqOwn=null;
+const iqStop=()=>{iqAu.pause();iqAu.currentTime=0},iqPlay=()=>{iqAu.src=iqOwn?iqOwn.url:iqUrl();iqAu.play().catch(e=>{if(e.name!='AbortError')iqFallback()})};
+const IQS=[['makkah','إقامة مكة'],['dosari','إقامة الدوسري'],['qatami','إقامة القطامي'],['hashem','إقامة هاشم'],['jihad','إقامة جهاد']];
+const iqUrl=()=>{const v=ld('iqsnd');return'https://cdn.jsdelivr.net/gh/alaasherifdev/azan-caller/iqama_'+(IQS.some(x=>x[0]==v)?v:'makkah')+'.mp3'};
+const iqFallback=()=>{if(iqAu.getAttribute('src')=='lesson.mp3')return;iqAu.src='lesson.mp3';iqAu.play().catch(()=>{})};
+iqAu.onerror=iqFallback;
+const iqPick=()=>{const l=el('label','تسجيل الإقامة ','row'),x=el('select');IQS.forEach(([v,t])=>x.add(new Option(t,v)));x.value=ld('iqsnd')||'makkah';x.onchange=()=>{iqStop();st('iqsnd',x.value)};l.append(x);return l};
+const iqDraw=()=>{const c=window.iqamaCfg(),save=()=>st('iqama',JSON.stringify(c));iqBox.textContent='';
+ const on=el('input');on.type='checkbox';on.className='tg';on.checked=c.on;on.onchange=()=>{c.on=on.checked;save()};
+ const l=el('label','تذكير الإقامة ','row');l.append(on);iqBox.append(el('b','🕋 وقت الإقامة'),l);
+ PR.forEach(k=>{const r=el('label',NAMES[k]+': بعد الأذان بكام دقيقة ','row'),i=el('input');i.type='number';i.min=1;i.max=60;i.value=c[k];
+  i.onchange=()=>{c[k]=Math.min(60,Math.max(1,Math.floor(+i.value)||c[k]));i.value=c[k];save()};r.append(i);iqBox.append(r)});
+ const msg=el('small'),inp=picker('audio/*',async f=>{if(f.size>15e6){msg.textContent='الملف كبير، اختار أقل من 15 ميجا.';return}
+  try{await tx('readwrite',s=>s.put({name:f.name,blob:f},'iqama'));iqOwn={name:f.name,url:URL.createObjectURL(f)};st('cust-iqama',String(Date.now()));iqDraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف.'}});
+ iqBox.append(el('b','📁 صوت الإقامة'),iqOwn?el('small','صوتك: '+iqOwn.name):iqPick(),btn(iqOwn?'غيّر الملف':'➕ ضيف صوت من الموبايل',()=>inp.click()),inp,btn('▶️ اسمع / وقّف',()=>iqAu.paused?iqPlay():iqStop()));
+ if(iqOwn)iqBox.append(btn('امسح صوتي',async()=>{iqStop();await tx('readwrite',s=>s.delete('iqama'));iqOwn=null;st('cust-iqama',null);iqDraw()}),
+  el('small','والتطبيق مقفول: إعدادات الموبايل ← إشعارات التطبيق ← «الإقامة (بتاعي)» ← الصوت، واختار نفس الملف.'));
+ iqBox.append(msg)};
+q('adm').after(iqBox);iqDraw();
+tx('readonly',s=>s.get('iqama')).then(f=>{if(f){iqOwn={name:f.name,url:URL.createObjectURL(f.blob)};iqDraw()}}).catch(()=>{});
+const iqOv=el('div');iqOv.style.cssText='position:fixed;inset:0;z-index:49;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;color:#fff';
+const iqT=el('h1');iqOv.append(iqT,btn('⏹ إيقاف',()=>{iqStop();iqOv.style.display='none'}));document.body.append(iqOv);
+let iqLast='';setInterval(()=>{const c=window.iqamaCfg();if(!c.on||!window.ptimes)return;const now=new Date(),m=now.getHours()*60+now.getMinutes();
+ const k=PR.find(k=>{const[h,mm]=window.ptimes[k].split(':');return(h*60+parseInt(mm)+c[k])%1440==m});
+ const id=now.toDateString()+k;if(!k||id==iqLast)return;iqLast=id;iqT.textContent='حان وقت إقامة '+NAMES[k];
+ iqOv.style.background=q('adov').style.background||'#0f5b46';iqOv.style.display='flex';iqPlay()},5000);
 
 /* خلفيات شاشة الأذان */
 const art=(a,b,c,extra)=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMax slice'><linearGradient id='g' x2='0' y2='1'><stop stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient><rect width='400' height='800' fill='url(#g)'/>${extra}<path fill='${c}' d='M0 800V690H40V560L50 530L60 560V690H110V660Q110 590 200 560Q290 590 290 660V690H340V560L350 530L360 560V690H400V800Z'/></svg>`)+'") center bottom/cover';
@@ -95,15 +124,23 @@ const trow=q('sub').closest('.row'),timer=[trow.previousElementSibling,trow],ph=
 const lessons=trio('td'),exams=trio('ex'),head=[...main.children].find(e=>e.tagName=='H2'&&e.textContent=='المذاكرة')||h2('ورد القرآن وساعات المذاكرة');
 const extra=[...document.querySelectorAll('summary')].filter(s=>/جدول الحصص|أسئلتي/.test(s.textContent)).map(s=>s.parentElement);
 
+const tcss=el('style');tcss.textContent='.tg{appearance:none;width:50px!important;height:28px;border-radius:20px;background:var(--line);position:relative;padding:0;direction:ltr;cursor:pointer;flex:none}.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.tg:checked{background:var(--a)}.tg:checked::after{left:25px}.swrow{margin-top:18px;font-weight:600}#studyx .swrow+div h2,#studyx .swrow+div summary,#studyx .swrow+div>div>b:first-child{display:none}.swrow+div details{border:0}';document.head.append(tcss);
+const groups=[['alarm','⏰ منبه الدروس',[alarm]],['study','📚 المذاكرة',[head,q('nums')]],['timer','⏱ مؤقت المذاكرة',timer],['pomo','🍅 البومودورو',pomo],['review','🔁 مراجعة الدروس',rv],['lessons','📝 الدروس والواجبات',lessons],['plan','🗓 جدول المذاكرة قبل الامتحان',plan],['exams','✏️ الامتحانات',exams],['grades','💯 درجات الامتحانات',gr],
+ ...extra.map(x=>['x-'+x.firstElementChild.textContent,x.firstElementChild.textContent,[x]]),['hours','📊 ساعات كل مادة',hrs]].map(([key,name,items])=>{
+ const wrap=el('div'),row=el('label',null,'row swrow'),sw=el('input'),body=el('div');sw.type='checkbox';sw.className='tg';sw.checked=ld('sec-'+key)!='0';body.hidden=!sw.checked;
+ sw.onchange=()=>{st('sec-'+key,sw.checked?'1':'0');body.hidden=!sw.checked};row.append(el('span',name),sw);wrap.append(row,body);study.append(wrap);return{wrap,body,items}});
+const tidy=()=>groups.forEach(g=>g.wrap.hidden=g.items.every(x=>x.hidden));
+setInterval(tidy,1000);
+extra.forEach(x=>x.open=true);
 function arrange(){
  const v=location.hash.slice(1);
  if(v=='study'){
-  const all=[alarm,head,q('nums'),...timer,...pomo,...rv,...lessons,...plan,...exams,...gr,...extra,...hrs];
-  all.forEach(x=>{x.classList.remove('nostudy');study.append(x)});
-  q('info').nextElementSibling;main.append(study);
+  groups.forEach(g=>g.items.forEach(x=>{x.classList.remove('nostudy');g.body.append(x)}));
+  main.append(study);tidy();
  }
  study.classList.toggle('nostudy',v!='study');
  alarm.classList.toggle('nostudy',v!='study');
+ iqBox.classList.toggle('nostudy',v!='salah');
  if(v=='quran'){
   const keep=new Set([main.querySelector('[aria-label="رجوع"]'),mushaf]);
   for(const x of main.children)x.classList.toggle('nostudy',!keep.has(x));
