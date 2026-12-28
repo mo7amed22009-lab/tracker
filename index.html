@@ -682,12 +682,12 @@ b.onclick=async function(){
 // أصوات الأذان: كل صلاة ليها اختيارها، والفجر له قايمة لوحده
 (()=>{const q=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const cdn='https://cdn.jsdelivr.net/gh/',A=cdn+'achaudhry/adhan@master/',Q=cdn+'abidpaiker/Auqat-e-Namaz/app/src/main/res/raw/',K=cdn+'AalianKhan/adhans@master/';
-const normal=[['app','أذان التطبيق الأصلي (المكي)','adhan.mp3'],['makkah','أذان مكة',A+'Adhan-Makkah.mp3'],['makkah2','أذان مكة ٢',cdn+'rgf2004/adhan@master/Adhan-Makkah2.mp3'],['madinah','أذان المدينة',A+'Adhan-Madinah.mp3'],['zahrani','منصور الزهراني',Q+'adhan.mp3'],['extra','أذان إضافي',K+'adhan.mp3']];
-const fajr=[['f1','أذان الفجر ١',A+'Adhan-fajr.mp3'],['f2','أذان الفجر ٢',K+'adhan_fajr.mp3'],['f3','أذان الفجر (الدوحة)',Q+'adhan_fajr.mp3']];
+const normal=[['makkah','أذان مكة',A+'Adhan-Makkah.mp3'],['makkah2','أذان مكة ٢',cdn+'rgf2004/adhan@master/Adhan-Makkah2.mp3'],['madinah','أذان المدينة',A+'Adhan-Madinah.mp3'],['zahrani','منصور الزهراني',Q+'adhan.mp3'],['extra','أذان إضافي',K+'adhan.mp3']];
+const fajr=[['app','أذان التطبيق الأصلي (المكي)','adhan.mp3'],['f1','أذان الفجر ١',A+'Adhan-fajr.mp3'],['f2','أذان الفجر ٢',K+'adhan_fajr.mp3'],['f3','أذان الفجر (الدوحة)',Q+'adhan_fajr.mp3']];
 const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
 const list=k=>k=='Fajr'?fajr:normal;
 const get=k=>{let v=null;try{v=localStorage.getItem('snd-'+k)}catch(e){}return list(k).find(x=>x[0]==v)||list(k)[0]};
-window.adhanPick=k=>{const a=window.adhanAu,u=get(k)[2];if(a&&a.getAttribute('src')!=u)a.src=u};
+let cur='Fajr';window.adhanPick=k=>{cur=k;const a=window.adhanAu,u=get(k)[2];if(a&&a.getAttribute('src')!=u)a.src=u};
 const page=q('sndpage'),test=new Audio();let playing=null;
 const stop=()=>{test.pause();if(playing){playing.textContent='▶️ اسمع';playing=null}};
 test.onended=stop;addEventListener('hashchange',stop);
@@ -701,7 +701,7 @@ play.onclick=()=>{const was=playing==play;stop();msg.textContent='';if(was)retur
 use.onclick=()=>{try{localStorage.setItem('snd-'+k,id)}catch(e){}open_(k,n)};
 r.append(el('span',name),play,use);page.append(r)});page.append(msg);scrollTo(0,0)}
 // لو اللينك وقع نرجع للصوت المحفوظ جوه التطبيق
-const a=window.adhanAu;if(a)a.addEventListener('error',()=>{if(a.getAttribute('src')!='adhan.mp3'){const was=!a.paused;a.src='adhan.mp3';if(was)a.play().catch(()=>{})}});
+const a=window.adhanAu;if(a)a.addEventListener('error',()=>{const local=cur=='Fajr'?'adhan.mp3':'adhan_normal.mp3';if(a.getAttribute('src')!=local){const was=!a.paused;a.src=local;if(was)a.play().catch(()=>{})}});
 addEventListener('hashchange',()=>{if(location.hash=='#sounds')home()});home()})();
 </script>
 <script src="native.js"></script>

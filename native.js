@@ -49,10 +49,11 @@ const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'ال
 let done='',busy=false;
 const pref=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(k)))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const snd=()=>pref('sounds',{adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default',azm:'default',aze:'default'});
+const DAY_SND=APP&&navigator.userAgent.includes('adhan2');
+const snd=()=>pref('sounds',{adhan2:'adhan_normal',adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default',azm:'default',aze:'default'});
 const sal=()=>pref('salawat',{on:APP,every:10});
 const ch=async type=>{
-  const v=snd()[type],o={id:'c_'+type,name:{adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'}[type],importance:5,visibility:1};
+  const v=snd()[type],o={id:'c_'+type,name:{adhan:DAY_SND?'أذان الفجر':'الأذان',adhan2:'أذان باقي الصلوات',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'}[type],importance:5,visibility:1};
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
@@ -65,14 +66,14 @@ async function plan(ask){
     if(p.display!=='granted'){if(ask)alert('لازم تسمح بالإشعارات من إعدادات الموبايل.');return}
     const c=cities.find(x=>x.id==load('city'));
     if(!c){if(ask)alert('اختار مدينتك الأول.');return}
-    const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),every=sal().every;
+    const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),dCh=DAY_SND?await ch('adhan2'):aCh,every=sal().every;
     for(let i=0;i<7;i++){
       const d=new Date();d.setDate(d.getDate()+i);
       const date=[d.getDate(),d.getMonth()+1,d.getFullYear()].map(v=>String(v).padStart(2,'0')).join('-');
       const r=await(await fetch(`https://api.aladhan.com/v1/timings/${date}?latitude=${pos.lat}&longitude=${pos.lng}&method=${c.m}`)).json();
       Object.keys(names).forEach((n,j)=>{
         const [h,m]=r.data.timings[n].slice(0,5).split(':'),at=new Date(d);at.setHours(+h,+m,0,0);
-        if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:aCh,adhan:true,schedule:{at,allowWhileIdle:true}});
+        if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:n==='Fajr'?aCh:dCh,adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
     for(let i=-1;i<3;i++)for(let t=8*60;t<=26*60&&sal().on;t+=every){
@@ -146,13 +147,13 @@ q('lsAdd').onclick=async()=>{
 };
 show();
 document.addEventListener('fmt',show);
-const sounds={adhan:'الأذان',salah:'صلِّ على محمد',lesson:'المنبه',default:'نغمة الموبايل'};
-const types={adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'};
+const sounds={adhan:'الأذان',adhan_normal:'أذان باقي الصلوات',salah:'صلِّ على محمد',lesson:'المنبه',default:'نغمة الموبايل'};
+const types={adhan:DAY_SND?'أذان الفجر':'الأذان',...(DAY_SND?{adhan2:'أذان باقي الصلوات'}:{}),salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'};
 const opt=(list,sel)=>list.map(([v,t])=>'<option value="'+v+'"'+(String(v)===String(sel)?' selected':'')+'>'+t+'</option>').join('');
 const ward=()=>pref('ward',{on:false,time:'21:00'});
 const zk=()=>pref('azkar',{m:false,mt:'07:00',e:false,et:'17:00'});
 const set=document.createElement('details');set.className='z';
-set.innerHTML='<summary>🔊 الأصوات والتذكيرات</summary>'
+set.innerHTML='<summary>🔊 التذكيرات</summary>'
 +'<label class="row">عايز تغير صوت <select id="which">'+opt(Object.entries(types),'adhan')+'</select></label>'
 +'<button type="button" id="pickTone">🎵 اختار نغمة من الموبايل</button>'
 +'<label class="row">تذكير الصلاة على النبي <input type="checkbox" id="salOn"'+(sal().on?' checked':'')+'></label>'
