@@ -1,4 +1,16 @@
 (function(){
+let use24=false;
+const fmt=t=>{const [h,m]=t.split(':').map(Number),mm=String(m).padStart(2,'0');return use24?String(h).padStart(2,'0')+':'+mm:(h%12||12)+':'+mm+(h<12?' ص':' م')};
+const is24=z=>/^(Africa\/(Algiers|Casablanca|Tunis|El_Aaiun)|Africa\/Nouakchott|Europe\/|Asia\/(Istanbul|Jakarta|Tokyo|Shanghai|Tehran)|America\/(Argentina|Sao_Paulo))/.test(z);
+const paintTimes=()=>document.querySelectorAll('#times b').forEach(e=>{if(!e.dataset.raw)e.dataset.raw=e.textContent;const v=fmt(e.dataset.raw);if(e.textContent!==v)e.textContent=v});
+new MutationObserver(paintTimes).observe(document.getElementById('times'),{childList:true});
+let zoneFor='';
+setInterval(async()=>{
+  const c=typeof cities!=='undefined'&&cities.find(x=>x.id==localStorage.getItem('city'));
+  if(!c)return;const p=here||c,k=c.id+JSON.stringify(here);
+  if(k===zoneFor)return;zoneFor=k;
+  try{const r=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lng}&method=${c.m}`)).json();use24=is24(r.data.meta.timezone);paintTimes();document.dispatchEvent(new Event('fmt'))}catch(e){zoneFor=''}
+},1000);
 const bar=()=>{const d=document.createElement('div');d.className='z';return d};
 const ramBar=bar();document.getElementById('info').after(ramBar);
 const ramTick=()=>{const c=[...document.querySelectorAll('#info span')].find(x=>x!==ramBar&&x.textContent.startsWith('🌙'));if(c){c.style.display='none';ramBar.textContent=c.textContent}ramBar.style.display=ramBar.textContent?'':'none'};
@@ -53,7 +65,7 @@ const box=document.createElement('div');
 box.style.cssText='margin:10px 0;padding:10px;border:1px solid #888;border-radius:10px;display:grid;gap:6px';
 box.innerHTML='<b>⏰ منبه الدروس</b><input id="lsName" placeholder="اسم الدرس"><label>اليوم <select id="lsDay">'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label><label>ميعاد الدرس <input id="lsTime" type="time"></label><label>صحيني قبلها بكام دقيقة <input id="lsBefore" type="number" min="0" max="1440" value="60"></label><button type="button" id="lsAdd">ضيف المنبه</button><div id="lsList"></div>';
 document.getElementById('tda').parentElement.after(box);
-const view=()=>{box.style.display=location.hash==='#study'?'grid':'none'};
+const view=()=>box.classList.toggle('nostudy',location.hash!=='#study');
 addEventListener('hashchange',view);view();
 const top1=bar();ramBar.before(top1);
 function tick(){
@@ -76,7 +88,7 @@ function show(){
   const list=q('lsList');list.textContent='';
   read().forEach(x=>{
     const row=document.createElement('div'),del=document.createElement('button');
-    row.textContent=x.name+' - '+days[x.day]+' '+x.time+' (قبلها بـ '+x.before+' دقيقة) ';
+    row.textContent=x.name+' - '+days[x.day]+' '+fmt(x.time)+' (قبلها بـ '+x.before+' دقيقة) ';
     del.type='button';del.textContent='امسح';
     del.onclick=async()=>{await L.cancel({notifications:[{id:x.id}]});save(read().filter(y=>y.id!==x.id));show()};
     row.appendChild(del);list.appendChild(row);
@@ -92,12 +104,13 @@ q('lsAdd').onclick=async()=>{
     const [h,m]=time.split(':').map(Number);
     let t=day*1440+h*60+m-before;t=(t+10080)%10080;
     const id=900000+Math.floor(Math.random()*90000);
-    await L.createChannel({id:'lesson',name:'منبه الدروس',sound:'lesson.mp3',importance:5,visibility:1});
-    await L.schedule({notifications:[{id,title:'⏰ اصحى! '+name,body:'ميعاد الدرس '+days[day]+' '+time,channelId:'lesson',schedule:{on:{weekday:Math.floor(t/1440)+1,hour:Math.floor(t%1440/60),minute:t%60},allowWhileIdle:true}}]});
+    await L.createChannel({id:'lesson2',name:'منبه الدروس',sound:'lesson.mp3',importance:5,visibility:1});
+    await L.schedule({notifications:[{id,title:'⏰ اصحى! '+name,body:'ميعاد الدرس '+days[day]+' '+fmt(time),channelId:'lesson2',schedule:{on:{weekday:Math.floor(t/1440)+1,hour:Math.floor(t%1440/60),minute:t%60},allowWhileIdle:true}}]});
     save(read().concat({id,name,day,time,before}));show();
     alert('تم ضبط المنبه، وهيتكرر كل أسبوع ✅');
   }catch(e){alert('مقدرتش أظبط المنبه، جرب تاني.')}
 };
 show();
+document.addEventListener('fmt',show);
 setInterval(()=>{const k=key();if(k&&k!==done)plan(false)},15000);
 })();
