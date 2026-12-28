@@ -13,19 +13,21 @@ setInterval(async()=>{
 },1000);
 const bar=()=>{const d=document.createElement('div');d.className='z';return d};
 const ramBar=bar();document.getElementById('info').after(ramBar);
+const font=document.getElementById('fm').closest('.row');document.getElementById('ayat').before(font);
 const ramTick=()=>{const c=[...document.querySelectorAll('#info span')].find(x=>x!==ramBar&&x.textContent.startsWith('🌙'));if(c){c.style.display='none';ramBar.textContent=c.textContent}ramBar.style.display=ramBar.textContent?'':'none'};
 ramTick();setInterval(ramTick,1000);
 const C=window.Capacitor,L=C&&C.Plugins&&C.Plugins.LocalNotifications;if(!L)return;
 const up=document.querySelector('input[type=file][accept="audio/*"]');if(up)[up.previousElementSibling,up,up.nextElementSibling,up.nextElementSibling.nextElementSibling].forEach(x=>x&&(x.style.display='none'));
+const inst=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));if(inst){inst.style.display='none';if(inst.nextElementSibling)inst.nextElementSibling.style.display='none'}
 const old=document.getElementById('adb');if(old)old.style.display='none';
 const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
 let done='',busy=false;
 const pref=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(k)))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const snd=()=>pref('sounds',{adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default'});
+const snd=()=>pref('sounds',{adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default',azm:'default',aze:'default'});
 const sal=()=>pref('salawat',{on:true,every:10});
 const ch=async type=>{
-  const v=snd()[type],o={id:'s_'+v,name:{adhan:'صوت الأذان',salah:'صوت صلِّ على محمد',lesson:'صوت المنبه',default:'نغمة الموبايل'}[v],importance:5,visibility:1};
+  const v=snd()[type],o={id:'c_'+type,name:{adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'}[type],importance:5,visibility:1};
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
@@ -120,40 +122,48 @@ q('lsAdd').onclick=async()=>{
 show();
 document.addEventListener('fmt',show);
 const sounds={adhan:'الأذان',salah:'صلِّ على محمد',lesson:'المنبه',default:'نغمة الموبايل'};
-const types={adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة'};
+const types={adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'};
 const opt=(list,sel)=>list.map(([v,t])=>'<option value="'+v+'"'+(String(v)===String(sel)?' selected':'')+'>'+t+'</option>').join('');
 const ward=()=>pref('ward',{on:false,time:'21:00'});
+const zk=()=>pref('azkar',{m:false,mt:'07:00',e:false,et:'17:00'});
 const set=document.createElement('details');set.className='z';
 set.innerHTML='<summary>🔊 الأصوات والتذكيرات</summary>'
-+Object.entries(types).map(([k,n])=>'<label class="row">صوت '+n+' <select data-s="'+k+'">'+opt(Object.entries(sounds),snd()[k])+'</select></label>').join('')
++'<label class="row">عايز تغير صوت <select id="which">'+opt(Object.entries(types),'adhan')+'</select></label>'
++'<button type="button" id="pickTone">🎵 اختار نغمة من الموبايل</button>'
 +'<label class="row">تذكير الصلاة على النبي <input type="checkbox" id="salOn"'+(sal().on?' checked':'')+'></label>'
 +'<label class="row">كل <select id="salEvery">'+opt([[10,'10 دقايق'],[15,'ربع ساعة'],[30,'نص ساعة'],[60,'ساعة'],[120,'ساعتين']],sal().every)+'</select></label>'
 +'<label class="row">تذكير ورد القرآن <input type="checkbox" id="wardOn"'+(ward().on?' checked':'')+'></label>'
-+'<label class="row">ميعاده <input type="time" id="wardTime" value="'+ward().time+'"></label>';
++'<label class="row">ميعاده <input type="time" id="wardTime" value="'+ward().time+'"></label>'
++[['m','الصباح'],['e','المساء']].map(([k,n])=>'<label class="row">تذكير أذكار '+n+' <input type="checkbox" id="zk_'+k+'"'+(zk()[k]?' checked':'')+'></label><label class="row">ميعاده <input type="time" id="zk_'+k+'t" value="'+zk()[k+'t']+'"></label>').join('');
 (document.querySelector('main')||document.body).appendChild(set);
 set.addEventListener('change',async e=>{
   const t=e.target;
-  if(t.dataset.s){
-    const v=snd();v[t.dataset.s]=t.value;put('sounds',v);
-    if(t.dataset.s==='lesson'){
-      const old=(await L.getPending()).notifications.filter(n=>n.id>=900000&&n.id<990000);
-      if(old.length){const channelId=await ch('lesson');await L.cancel({notifications:old.map(n=>({id:n.id}))});await L.schedule({notifications:old.map(n=>({id:n.id,title:n.title,body:n.body,channelId,schedule:n.schedule}))})}
-    }
-  }else if(t.id.startsWith('sal'))put('salawat',{on:set.querySelector('#salOn').checked,every:+set.querySelector('#salEvery').value});
+  if(t.id==='which')return;
+  if(t.id.startsWith('zk_'))put('azkar',{m:set.querySelector('#zk_m').checked,mt:set.querySelector('#zk_mt').value||'07:00',e:set.querySelector('#zk_e').checked,et:set.querySelector('#zk_et').value||'17:00'});
+  else if(t.id.startsWith('sal'))put('salawat',{on:set.querySelector('#salOn').checked,every:+set.querySelector('#salEvery').value});
   else put('ward',{on:set.querySelector('#wardOn').checked,time:set.querySelector('#wardTime').value||'21:00'});
   done='';otherKey='';
   if(key())plan(false);else alert('اتحفظ. اختار مدينتك من مواقيت الصلاة عشان الأذان والتذكير يتظبطوا.');
 });
+set.querySelector('#pickTone').onclick=async()=>{
+  const type=set.querySelector('#which').value,N=C.Plugins.NativeSettings;
+  if(!N){alert('الزرار ده محتاج تثبت آخر نسخة من التطبيق.');return}
+  try{
+    await ch(type);
+    alert('هتتفتح إعدادات الإشعارات. دوس على «'+types[type]+'» وبعدين «الصوت» واختار النغمة.');
+    await N.openAndroid({option:'app_notification'});
+  }catch(e){alert('مقدرتش أفتح الإعدادات. ادخل: الإعدادات ← التطبيقات ← متابعة ← الإشعارات.')}
+};
 let otherKey='',otherBusy=false;
 async function others(){
   if(otherBusy)return;
   let P=null;try{P=JSON.parse(localStorage.getItem('pomo'))}catch(e){}
   let read1=false;try{const t=today();read1=+(get(t).n||[])[0]>0||!!(S.kh&&S.kh.last===t)}catch(e){}
-  const w=ward(),k=JSON.stringify([P,w,read1,snd().ward,snd().pomo,new Date().toDateString()]);
+  const w=ward(),z=zk(),k=JSON.stringify([P,w,z,snd().azm,snd().aze,read1,snd().ward,snd().pomo,new Date().toDateString()]);
   if(k===otherKey)return;otherBusy=true;
   try{
     if((await L.checkPermissions()).display!=='granted')return;
-    await L.cancel({notifications:[990001,990002,995000,995001,995002,995003,995004,995005,995006].map(id=>({id}))});
+    await L.cancel({notifications:[990001,990002,995000,995001,995002,995003,995004,995005,995006,...[0,1,2,3,4,5,6].flatMap(i=>[996000+i,997000+i])].map(id=>({id}))});
     const list=[],add=(id,title,at,channelId)=>{if(at>new Date())list.push({id,title,body:'متابعة',channelId,schedule:{at,allowWhileIdle:true}})};
     if(P){
       const c=await ch('pomo');
@@ -163,6 +173,10 @@ async function others(){
     if(w.on){
       const c=await ch('ward'),[h,m]=w.time.split(':').map(Number);
       for(let i=read1?1:0;i<7;i++){const at=new Date();at.setDate(at.getDate()+i);at.setHours(h,m,0,0);add(995000+i,'📖 متنساش ورد القرآن',at,c)}
+    }
+    for(const [on,time,type,id,title] of [[z.m,z.mt,'azm',996000,'🌅 أذكار الصباح'],[z.e,z.et,'aze',997000,'🌇 أذكار المساء']]){
+      if(!on)continue;const c=await ch(type),[h,m]=time.split(':').map(Number);
+      for(let i=0;i<7;i++){const at=new Date();at.setDate(at.getDate()+i);at.setHours(h,m,0,0);add(id+i,title,at,c)}
     }
     if(list.length)await L.schedule({notifications:list});
     otherKey=k;

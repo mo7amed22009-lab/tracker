@@ -351,7 +351,7 @@ const look=document.createElement('details');look.id='look';look.innerHTML='<sum
 const st=q('streak');prev(st).remove();q('pc').after(st);
 // everything about reading goes inside the Quran section
 const mushaf=q('mushaf'),sum=mushaf.querySelector('summary'),font=q('fm').closest('.row'),qp=document.createElement('div'),kh=until(prev(q('kdays').parentElement));
-qp.id='qp';sum.after(font,qp,...kh);const off=q('off');prev(off).remove();mushaf.append(off,off.nextElementSibling);
+qp.id='qp';sum.after(qp,...kh);q('ayat').before(font);const off=q('off');prev(off).remove();mushaf.append(off,off.nextElementSibling);
 // separate pages
 const pray=until(prev(q('city').parentElement)),tas=until(prev(q('tas'))),am=q('am').parentElement,az=[prev(am),am,q('pm').parentElement,q('sal')],date=q('dt').parentElement;
 const bar=document.createElement('div');for(const[txt,h]of[['📚 المذاكرة','study'],['📿 الأذكار','azkar'],['🕌 مواقيت الصلاة','salah'],['🔢 السبحة','tasbih']]){const b=document.createElement('button');b.textContent=txt;b.style.width='100%';b.style.marginBlock='4px';b.onclick=()=>location.hash=h;bar.append(b)}
