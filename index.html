@@ -69,7 +69,6 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b009680-68ea-4837-b3e4-9010488aedd6",serviceWorkerPath:"tracker/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/tracker/"},notifyButton:{enable:false}})});
 </script>
-<style>select{max-width:100%;min-width:0;text-overflow:ellipsis}#qari,#sura{display:block;width:100%;box-sizing:border-box;margin:6px 0}</style>
 </head><body><main>
 <label class="row">إنت ولد ولا بنت؟<select id="sex"><option value="">اختار</option><option value="m">ولد</option><option value="f">بنت</option></select></label>
 <div class="row"><button id="prev">السابق</button><input type="date" id="dt" min="2026-12-27" max="2027-06-30" aria-label="التاريخ"><button id="next">التالي</button></div>
@@ -106,6 +105,7 @@ OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b
 </div>
 
 <h2>لون الموقع</h2><div id="clr"></div>
+<div id="sndpage"></div><div id="setpage"><h2>⚙️ الإعدادات</h2></div>
 <script>
 (()=>{const box=document.getElementById('clr'),root=document.documentElement.style;
 const pick=c=>{if(!c){root.removeProperty('--a');root.removeProperty('--on')}else{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);
@@ -352,13 +352,13 @@ const look=document.createElement('details');look.id='look';look.innerHTML='<sum
 const st=q('streak');prev(st).remove();q('pc').after(st);
 // everything about reading goes inside the Quran section
 const mushaf=q('mushaf'),sum=mushaf.querySelector('summary'),font=q('fm').closest('.row'),qp=document.createElement('div'),kh=until(prev(q('kdays').parentElement));
-qp.id='qp';sum.after(qp,...kh);q('ayat').before(font);const off=q('off');prev(off).remove();mushaf.append(off,off.nextElementSibling);
+qp.id='qp';sum.after(font,qp,...kh);const off=q('off');prev(off).remove();mushaf.append(off,off.nextElementSibling);
 // separate pages
 const pray=until(prev(q('city').parentElement)),tas=until(prev(q('tas'))),am=q('am').parentElement,az=[prev(am),am,q('pm').parentElement,q('sal')],date=q('dt').parentElement;
-const bar=document.createElement('div');for(const[txt,h]of[['📚 المذاكرة','study'],['📿 الأذكار','azkar'],['🕌 مواقيت الصلاة','salah'],['🔢 السبحة','tasbih']]){const b=document.createElement('button');b.textContent=txt;b.style.width='100%';b.style.marginBlock='4px';b.onclick=()=>location.hash=h;bar.append(b)}
+const bar=document.createElement('div');for(const[txt,h]of[['📚 المذاكرة','study'],['📿 الأذكار','azkar'],['🕌 مواقيت الصلاة','salah'],['🔢 السبحة','tasbih'],['🔊 أصوات الأذان','sounds'],['⚙️ الإعدادات','settings']]){const b=document.createElement('button');b.textContent=txt;b.style.width='100%';b.style.marginBlock='4px';b.onclick=()=>location.hash=h;bar.append(b)}
 mushaf.after(bar);const qib=until(prev(q('qb').parentElement));bar.after(...qib);
 const back=document.createElement('button');back.textContent='→';back.setAttribute('aria-label','رجوع');back.style.fontSize='24px';back.onclick=()=>location.hash='';main.prepend(back);
-const views={study:[date,q('info'),head,q('nums'),...only],azkar:[date,q('info'),...az],salah:pray,tasbih:tas},hidden=new Set([back,...only,...az,...pray,...tas,head,q('nums')]);
+const views={study:[date,q('info'),head,q('nums'),...only],azkar:[date,q('info'),...az],salah:pray,tasbih:tas,sounds:[q('sndpage')],settings:[q('setpage')]},hidden=new Set([back,...only,...az,...pray,...tas,head,q('nums'),q('sndpage'),q('setpage')]);
 const show=()=>{const v=location.hash.slice(1),keep=views[v]&&new Set([back,...views[v]]);
 for(const x of main.children)x.classList.toggle('nostudy',keep?!keep.has(x):hidden.has(x));
 document.body.classList.toggle('st',v=='study');head.textContent='المذاكرة';az[0].textContent='الأذكار';scrollTo(0,0)};
@@ -393,9 +393,9 @@ day();show()})();
 <script>
 (()=>{const q=id=>document.getElementById(id),au=window.adhanAu=new Audio('adhan.mp3');let on=false,last='';
 const show=()=>{q('adb').textContent=!au.paused&&!au.muted?'⏹ وقّف الأذان':on?'🔊 صوت الأذان شغال (دوس تقفله)':'🔇 شغّل صوت الأذان والموقع مفتوح'};
-au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='ملف adhan.mp3 مش موجود على الموقع.')};
+au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{window.adhanPick?.('Dhuhr');au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='الصوت محملش، اتأكد من النت.')};
 q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;q('adm').textContent='';return show()}
-try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='ملف adhan.mp3 مش موجود أو المتصفح منع الصوت.'}show()};
+try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='الصوت محملش أو المتصفح منعه.'}show()};
 window.adhanOn=()=>on;show()})();
 </script>
 <script>
@@ -414,7 +414,7 @@ const d0=day;day=()=>{d0();q('info').append(cd)};
 const count=()=>{const r=D.findIndex(x=>x[0]=='1 رمضان 1448'),t=today(),n=r-t;cd.textContent=n>0?'🌙 فاضل '+n+' يوم على رمضان':D[t]&&D[t][0].includes('رمضان')?'🌙 رمضان كريم، النهارده '+D[t][0]:''};
 let off=+ld('hijri')||0;
 const apply=()=>{D.forEach((x,i)=>{x[0]=H[i+1+off];x[1]=occ(x[0],new Date(start+i*DAY).getUTCDay())});day();count()};
-const hr=el('label','التاريخ الهجري (حسب الرؤية)','row'),hs=el('select');[[-1,'متأخر يوم'],[0,'زي التقويم'],[1,'متقدم يوم']].forEach(([v,t])=>hs.add(new Option(t,v)));hs.value=off;hr.append(hs);q('more').append(hr);
+const hr=el('label','التاريخ الهجري (حسب الرؤية)','row'),hs=el('select');[[-1,'متأخر يوم'],[0,'زي التقويم'],[1,'متقدم يوم']].forEach(([v,t])=>hs.add(new Option(t,v)));hs.value=off;hr.append(hs);q('setpage').append(hr);
 hs.onchange=()=>{off=+hs.value;st('hijri',off);apply()};
 // زرار النهارده
 const tb=el('button','النهارده');tb.style.width='100%';tb.onclick=()=>go(today());q('dt').parentElement.append(tb);
@@ -535,7 +535,7 @@ const qd=()=>q('qdbox').hidden=false;q('sex').addEventListener('change',qd);qd()
 const main=document.querySelector('main');let z=+ld('zoom')||1;const zoom=d=>{z=Math.min(1.3,Math.max(.9,z+d));main.style.zoom=z;st('zoom',z)};
 q('look').append(row(el('span','حجم الخط'),btn('−',()=>zoom(-.1)),btn('+',()=>zoom(.1))));zoom(0);
 const qr=q('qb').parentElement,secs=[['الملخص',[q('sumbox')]],['قراءة القرآن',[q('mushaf')]],['القبلة',[qr.previousElementSibling,qr,q('qtext')]],['قيام الليل والسنن',[hl.previousElementSibling]],['صحتي وأعمالي',[hl]]];
-const hd=el('details');hd.append(el('summary','👁 إظهار وإخفاء الأقسام'));secs.forEach(([n,els])=>{const l=el('label',null,'row'),c=el('input');c.type='checkbox';c.checked=ld('hide-'+n)!='1';const f=()=>els.forEach(x=>x.classList.toggle('usrhide',!c.checked));c.onchange=()=>{st('hide-'+n,c.checked?'0':'1');f()};l.append(el('span',n),c);hd.append(l);f()});q('more').append(hd);
+const hd=el('details');hd.append(el('summary','👁 إظهار وإخفاء الأقسام'));secs.forEach(([n,els])=>{const l=el('label',null,'row'),c=el('input');c.type='checkbox';c.checked=ld('hide-'+n)!='1';const f=()=>els.forEach(x=>x.classList.toggle('usrhide',!c.checked));c.onchange=()=>{st('hide-'+n,c.checked?'0':'1');f()};l.append(el('span',n),c);hd.append(l);f()});q('setpage').append(hd);
 const d0=day;day=()=>{d0();health();week();remind()};const s0=stats;stats=()=>{s0();week()};
 q('imp').addEventListener('click',()=>{health();week();remind()});setInterval(remind,30000);
 health();week();remind();dispatchEvent(new Event('hashchange'))})();
@@ -593,19 +593,13 @@ const btn=(t,f)=>{const b=el('button',t);b.onclick=f;return b},sum=t=>[...docume
 const hl=sum('صحتي'),sn=sum('قيام الليل'),rm=sum('وضع رمضان'),hf=sum('مراجعة الحفظ');
 sn.firstElementChild.textContent='🤲 سنن وعادات إضافية (اختياري)';sn.append(hl,rm);q('mushaf').append(hf);
 [...document.querySelectorAll('button')].filter(b=>b.textContent=='🕌 الصلاة'||b.textContent=='📚 المذاكرة'&&b.parentElement.textContent.includes('كمّل قراءة')).forEach(b=>b.remove());
-const more=q('more'),[bx,bb]=(()=>{const d=el('details'),b=el('div');d.append(el('summary','⚙️ إعدادات إضافية'),b);more.append(d);return[d,b]})();
+const bb=el('div');q('setpage').append(bb);
 // ترتيب الأقسام
 const sel=el('select'),lab=el('label','القسم اللي يظهر الأول ','row');[['','الصلاة'],['mushaf','قراءة القرآن'],['sumbox','الملخص']].forEach(([v,t])=>sel.add(new Option(t,v)));sel.value=ld('first')||'';lab.append(sel);bb.append(lab);
 const ph=q('checks').previousElementSibling;if(sel.value&&q(sel.value))ph.before(q(sel.value));sel.onchange=()=>{st('first',sel.value);location.reload()};
 // تثبيت التطبيق
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});const im=el('small');
 bb.append(btn('📲 ثبّت التطبيق على الموبايل',()=>{if(ev){ev.prompt();ev=null}else im.textContent='من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
-// صوت أذان من جهازك
-const f=el('input');f.type='file';f.accept='audio/*';const am=el('small');
-const use=b=>{if(window.adhanAu)adhanAu.src=URL.createObjectURL(b)};
-f.onchange=async()=>{const x=f.files[0];if(!x)return;use(x);try{await(await caches.open('adhan-custom')).put('a',new Response(x));am.textContent='اتحفظ الصوت ✅'}catch(e){am.textContent='الصوت شغال دلوقتي بس، المتصفح ما حفظوش.'}};
-bb.append(el('div','صوت أذان من جهازك:'),f,am,btn('ارجع للصوت الأصلي',async()=>{try{await caches.delete('adhan-custom')}catch(e){}location.reload()}));
-(async()=>{try{const r=await(await caches.open('adhan-custom')).match('a');if(r)use(await r.blob())}catch(e){}})();
 // شهادة الشهر
 const cert=el('div',null,'z');cert.hidden=true;cert.style.textAlign='center';
 q('sumbox').append(btn('🏆 شهادة الشهر',()=>{const m=iso(Math.max(0,Math.min(today(),D.length-1))).slice(0,7),ids=D.map((_,i)=>i).filter(i=>iso(i).startsWith(m)&&i<=today());
@@ -662,7 +656,7 @@ play.onclick=start;stop.onclick=()=>{const a=au();if(a){a.pause();a.currentTime=
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 let last='';const check=()=>{if(!window.ptimes)return;const h=now(),k=new Date().toDateString()+h;if(k==last)return;
 const p=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].find(x=>window.ptimes[x[0]].slice(0,5)==h);
-if(p){last=k;open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
+if(p){last=k;window.adhanPick?.(p[0]);open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
 setInterval(check,5000);document.addEventListener('visibilitychange',check);
 document.getElementById('adt').addEventListener('click',()=>{open('تجربة الأذان',now(),false);play.hidden=true});
 window.checkAdhan=check})();
@@ -684,15 +678,31 @@ b.onclick=async function(){
 };
 })();
 </script>
-<script src="native.js"></script>
 <script>
-(()=>{const s=document.getElementById('qari');if(!s)return;
-const b=document.createElement('button'),l=document.createElement('div');b.type='button';b.id='qbtn';l.id='qlist';l.hidden=true;
-b.style.cssText='display:block;width:70%;margin:6px auto;font-size:14px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-l.style.cssText='width:70%;max-height:200px;overflow-y:auto;margin:0 auto 6px;border:1px solid #8886;border-radius:8px';
-s.style.setProperty('display','none','important');s.after(b,l);
-const label=()=>{const t='🎙 '+(s.selectedOptions[0]?.text||'اختار القارئ')+' ▾';if(b.textContent!==t)b.textContent=t};
-b.onclick=()=>{if(!l.hidden){l.hidden=true;return}l.textContent='';[...s.options].forEach(o=>{const i=document.createElement('button');i.type='button';i.textContent=(o.selected?'✓ ':'')+o.text;i.style.cssText='display:block;width:100%;font-size:13px;padding:7px;margin:0;border:0;border-bottom:1px solid #8884;border-radius:0';i.onclick=()=>{s.value=o.value;s.dispatchEvent(new Event('change'));l.hidden=true;label()};l.append(i)});l.hidden=false};
-label();setInterval(label,500);})();
+// أصوات الأذان: كل صلاة ليها اختيارها، والفجر له قايمة لوحده
+(()=>{const q=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const cdn='https://cdn.jsdelivr.net/gh/',A=cdn+'achaudhry/adhan@master/',Q=cdn+'abidpaiker/Auqat-e-Namaz/app/src/main/res/raw/',K=cdn+'AalianKhan/adhans@master/';
+const normal=[['app','أذان التطبيق الأصلي (المكي)','adhan.mp3'],['makkah','أذان مكة',A+'Adhan-Makkah.mp3'],['makkah2','أذان مكة ٢',cdn+'rgf2004/adhan@master/Adhan-Makkah2.mp3'],['madinah','أذان المدينة',A+'Adhan-Madinah.mp3'],['zahrani','منصور الزهراني',Q+'adhan.mp3'],['extra','أذان إضافي',K+'adhan.mp3']];
+const fajr=[['f1','أذان الفجر ١',A+'Adhan-fajr.mp3'],['f2','أذان الفجر ٢',K+'adhan_fajr.mp3'],['f3','أذان الفجر (الدوحة)',Q+'adhan_fajr.mp3']];
+const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
+const list=k=>k=='Fajr'?fajr:normal;
+const get=k=>{let v=null;try{v=localStorage.getItem('snd-'+k)}catch(e){}return list(k).find(x=>x[0]==v)||list(k)[0]};
+window.adhanPick=k=>{const a=window.adhanAu,u=get(k)[2];if(a&&a.getAttribute('src')!=u)a.src=u};
+const page=q('sndpage'),test=new Audio();let playing=null;
+const stop=()=>{test.pause();if(playing){playing.textContent='▶️ اسمع';playing=null}};
+test.onended=stop;addEventListener('hashchange',stop);
+const big=(t,f)=>{const b=el('button',t);b.type='button';b.style.cssText='display:block;width:100%;padding:14px;margin:6px 0';b.onclick=f;return b};
+function home(){stop();page.textContent='';page.append(el('h2','🔊 أصوات الأذان'),...prayers.map(([k,n])=>big('🕌 '+n+' — '+get(k)[1],()=>open_(k,n))))}
+function open_(k,n){stop();page.textContent='';page.append(big('→ كل الصلوات',home),el('h2','أذان '+n));
+if(k=='Fajr')page.append(el('small','أصوات الفجر بس، وفيها «الصلاة خير من النوم».'));
+const msg=el('small');
+list(k).forEach(([id,name,url])=>{const r=el('div',null,'row'),on=get(k)[0]==id,play=el('button','▶️ اسمع'),use=el('button',on?'✅ مختار':'اختار');play.type=use.type='button';
+play.onclick=()=>{const was=playing==play;stop();msg.textContent='';if(was)return;window.adhanAu?.pause();playing=play;play.textContent='⏹ وقّف';test.src=url;test.play().catch(e=>{if(e.name=='AbortError')return;stop();msg.textContent='الصوت محملش، اتأكد من النت أو جرب صوت تاني.'})};
+use.onclick=()=>{try{localStorage.setItem('snd-'+k,id)}catch(e){}open_(k,n)};
+r.append(el('span',name),play,use);page.append(r)});page.append(msg);scrollTo(0,0)}
+// لو اللينك وقع نرجع للصوت المحفوظ جوه التطبيق
+const a=window.adhanAu;if(a)a.addEventListener('error',()=>{if(a.getAttribute('src')!='adhan.mp3'){const was=!a.paused;a.src='adhan.mp3';if(was)a.play().catch(()=>{})}});
+addEventListener('hashchange',()=>{if(location.hash=='#sounds')home()});home()})();
 </script>
+<script src="native.js"></script>
 </body></html>
