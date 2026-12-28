@@ -607,7 +607,9 @@ const sel=el('select'),lab=el('label','القسم اللي يظهر الأول '
 const ph=q('checks').previousElementSibling;if(sel.value&&q(sel.value))ph.before(q(sel.value));sel.onchange=()=>{st('first',sel.value);location.reload()};
 // تثبيت التطبيق
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});const im=el('small');
-bb.append(btn('📲 ثبّت التطبيق على الموبايل',()=>{if(ev){ev.prompt();ev=null}else im.textContent='من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
+bb.append(btn('📲 ثبّت التطبيق على الموبايل',async()=>{
+if(/Android/i.test(navigator.userAgent)){try{if((await fetch('tracker.apk',{method:'HEAD',cache:'no-store'})).ok){const l=document.createElement('a');l.href='tracker.apk';l.download='tracker.apk';document.body.append(l);l.click();l.remove();im.textContent='التطبيق بيتنزّل. افتح الملف ووافق على التثبيت.';return}}catch(e){}}
+if(ev){ev.prompt();ev=null}else im.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'في Safari دوس على زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية».':'من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
 // شهادة الشهر
 const cert=el('div',null,'z');cert.hidden=true;cert.style.textAlign='center';
 q('sumbox').append(btn('🏆 شهادة الشهر',()=>{const m=iso(Math.max(0,Math.min(today(),D.length-1))).slice(0,7),ids=D.map((_,i)=>i).filter(i=>iso(i).startsWith(m)&&i<=today());
