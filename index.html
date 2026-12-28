@@ -685,4 +685,14 @@ b.onclick=async function(){
 })();
 </script>
 <script src="native.js"></script>
+<script>
+(()=>{const s=document.getElementById('qari');if(!s)return;
+const b=document.createElement('button'),l=document.createElement('div');b.type='button';b.id='qbtn';l.id='qlist';l.hidden=true;
+b.style.cssText='display:block;width:70%;margin:6px auto;font-size:14px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+l.style.cssText='width:70%;max-height:200px;overflow-y:auto;margin:0 auto 6px;border:1px solid #8886;border-radius:8px';
+s.style.setProperty('display','none','important');s.after(b,l);
+const label=()=>{const t='🎙 '+(s.selectedOptions[0]?.text||'اختار القارئ')+' ▾';if(b.textContent!==t)b.textContent=t};
+b.onclick=()=>{if(!l.hidden){l.hidden=true;return}l.textContent='';[...s.options].forEach(o=>{const i=document.createElement('button');i.type='button';i.textContent=(o.selected?'✓ ':'')+o.text;i.style.cssText='display:block;width:100%;font-size:13px;padding:7px;margin:0;border:0;border-bottom:1px solid #8884;border-radius:0';i.onclick=()=>{s.value=o.value;s.dispatchEvent(new Event('change'));l.hidden=true;label()};l.append(i)});l.hidden=false};
+label();setInterval(label,500);})();
+</script>
 </body></html>
