@@ -16,16 +16,41 @@ const ramBar=bar();document.getElementById('info').after(ramBar);
 const font=document.getElementById('fm').closest('.row');document.getElementById('ayat').before(font);
 const ramTick=()=>{const c=[...document.querySelectorAll('#info span')].find(x=>x!==ramBar&&x.textContent.startsWith('🌙'));if(c){c.style.display='none';ramBar.textContent=c.textContent}ramBar.style.display=ramBar.textContent?'':'none'};
 ramTick();setInterval(ramTick,1000);
-const C=window.Capacitor,L=C&&C.Plugins&&C.Plugins.LocalNotifications;if(!L)return;
-const up=document.querySelector('input[type=file][accept="audio/*"]');if(up)[up.previousElementSibling,up,up.nextElementSibling,up.nextElementSibling.nextElementSibling].forEach(x=>x&&(x.style.display='none'));
-const inst=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));if(inst){inst.style.display='none';if(inst.nextElementSibling)inst.nextElementSibling.style.display='none'}
-const old=document.getElementById('adb');if(old)old.style.display='none';
+const C=window.Capacitor,APP=!!(C&&C.Plugins&&C.Plugins.LocalNotifications);
+const L=APP?C.Plugins.LocalNotifications:(()=>{
+  const chans={},perm=()=>({display:'Notification' in window&&Notification.permission==='granted'?'granted':'denied'});
+  let pending=[];try{pending=JSON.parse(localStorage.getItem('webAlarms'))||[]}catch(e){}
+  const keep=()=>{try{localStorage.setItem('webAlarms',JSON.stringify(pending.filter(n=>n.schedule.on)))}catch(e){}};
+  const next=o=>{const d=new Date();d.setDate(d.getDate()+(o.weekday-1-d.getDay()+7)%7);d.setHours(o.hour,o.minute,0,0);if(d<=new Date())d.setDate(d.getDate()+7);return +d};
+  setInterval(()=>{const now=Date.now();pending=pending.filter(n=>{
+    if(!n.due)n.due=n.schedule.on?next(n.schedule.on):+new Date(n.schedule.at);
+    if(n.due>now)return true;
+    if(now-n.due<120000&&perm().display==='granted'){
+      navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification(n.title,{body:n.body}):new Notification(n.title,{body:n.body})).catch(()=>{});
+      const f=chans[n.channelId]||(n.channelId.startsWith('c_lesson')?'lesson.mp3':'');if(f)new Audio(f).play().catch(()=>{});
+    }
+    if(n.schedule.on){n.due=next(n.schedule.on);return true}
+    return false;
+  })},1000);
+  return{
+    checkPermissions:async()=>perm(),
+    requestPermissions:async()=>{if('Notification' in window)await Notification.requestPermission();return perm()},
+    createChannel:async c=>{chans[c.id]=c.sound},
+    schedule:async o=>{pending=pending.concat(o.notifications.filter(n=>!n.adhan));keep()},
+    getPending:async()=>({notifications:pending}),
+    cancel:async o=>{const ids=new Set(o.notifications.map(n=>n.id));pending=pending.filter(n=>!ids.has(n.id));keep()},
+    checkExactNotificationSetting:async()=>({exact_alarm:'granted'})
+  };
+})();
+const up=APP&&document.querySelector('input[type=file][accept="audio/*"]');if(up)[up.previousElementSibling,up,up.nextElementSibling,up.nextElementSibling.nextElementSibling].forEach(x=>x&&(x.style.display='none'));
+const inst=APP&&[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));if(inst){inst.style.display='none';if(inst.nextElementSibling)inst.nextElementSibling.style.display='none'}
+const old=APP&&document.getElementById('adb');if(old)old.style.display='none';
 const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
 let done='',busy=false;
 const pref=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(k)))}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const snd=()=>pref('sounds',{adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default',azm:'default',aze:'default'});
-const sal=()=>pref('salawat',{on:true,every:10});
+const sal=()=>pref('salawat',{on:APP,every:10});
 const ch=async type=>{
   const v=snd()[type],o={id:'c_'+type,name:{adhan:'الأذان',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'}[type],importance:5,visibility:1};
   if(v!=='default')o.sound=v+'.mp3';
@@ -67,7 +92,7 @@ async function plan(ask){
   }catch(err){if(ask)alert('مقدرتش أظبط الأذان. اتأكد من النت وجرب تاني.')}
   finally{busy=false}
 }
-const b=document.getElementById('fixedBell');if(b)b.onclick=()=>plan(true);
+const b=document.getElementById('fixedBell');if(b&&APP)b.onclick=()=>plan(true);
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const read=()=>{try{return JSON.parse(localStorage.getItem('lessons'))||[]}catch(e){return[]}};
 const save=a=>{try{localStorage.setItem('lessons',JSON.stringify(a))}catch(e){}};
@@ -136,7 +161,9 @@ set.innerHTML='<summary>🔊 الأصوات والتذكيرات</summary>'
 +'<label class="row">ميعاده <input type="time" id="wardTime" value="'+ward().time+'"></label>'
 +[['m','الصباح'],['e','المساء']].map(([k,n])=>'<label class="row">تذكير أذكار '+n+' <input type="checkbox" id="zk_'+k+'"'+(zk()[k]?' checked':'')+'></label><label class="row">ميعاده <input type="time" id="zk_'+k+'t" value="'+zk()[k+'t']+'"></label>').join('');
 (document.querySelector('main')||document.body).appendChild(set);
+if(!APP){set.querySelector('#which').parentElement.style.display='none';set.querySelector('#pickTone').style.display='none';const n=document.createElement('small');n.textContent='على الموقع: التذكيرات والمنبه بيشتغلوا والصفحة مفتوحة بس.';set.appendChild(n)}
 set.addEventListener('change',async e=>{
+  if(!APP&&'Notification' in window&&Notification.permission==='default')await Notification.requestPermission();
   const t=e.target;
   if(t.id==='which')return;
   if(t.id.startsWith('zk_'))put('azkar',{m:set.querySelector('#zk_m').checked,mt:set.querySelector('#zk_mt').value||'07:00',e:set.querySelector('#zk_e').checked,et:set.querySelector('#zk_et').value||'17:00'});
