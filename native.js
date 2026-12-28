@@ -1,4 +1,8 @@
 (function(){
+const bar=()=>{const d=document.createElement('div');d.className='z';return d};
+const ramBar=bar();document.getElementById('info').after(ramBar);
+const ramTick=()=>{const c=[...document.querySelectorAll('#info span')].find(x=>x!==ramBar&&x.textContent.startsWith('🌙'));if(c){c.style.display='none';ramBar.textContent=c.textContent}ramBar.style.display=ramBar.textContent?'':'none'};
+ramTick();setInterval(ramTick,1000);
 const C=window.Capacitor,L=C&&C.Plugins&&C.Plugins.LocalNotifications;if(!L)return;
 const old=document.getElementById('adb');if(old)old.style.display='none';
 const names={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
@@ -48,25 +52,24 @@ const save=a=>{try{localStorage.setItem('lessons',JSON.stringify(a))}catch(e){}}
 const box=document.createElement('div');
 box.style.cssText='margin:10px 0;padding:10px;border:1px solid #888;border-radius:10px;display:grid;gap:6px';
 box.innerHTML='<b>⏰ منبه الدروس</b><input id="lsName" placeholder="اسم الدرس"><label>اليوم <select id="lsDay">'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label><label>ميعاد الدرس <input id="lsTime" type="time"></label><label>صحيني قبلها بكام دقيقة <input id="lsBefore" type="number" min="0" max="1440" value="60"></label><button type="button" id="lsAdd">ضيف المنبه</button><div id="lsList"></div>';
-const h2=[...document.querySelectorAll('h2')].find(x=>x.textContent.includes('مؤقت المذاكرة'));
-if(h2)h2.before(box);else document.body.appendChild(box);
-const top1=document.createElement('div');
-top1.style.cssText='margin:10px 0;padding:10px;border:2px solid #0f766e;border-radius:10px;text-align:center;font-weight:bold';
-(document.querySelector('main')||document.body).prepend(top1);
+document.getElementById('tda').parentElement.after(box);
+const view=()=>{box.style.display=location.hash==='#study'?'grid':'none'};
+addEventListener('hashchange',view);view();
+const top1=bar();ramBar.before(top1);
 function tick(){
   const now=new Date();let best=null;
   read().forEach(x=>{
     const [h,m]=x.time.split(':').map(Number);
-    const t=(x.day*1440+h*60+m-x.before+10080)%10080;
-    const at=new Date(now);at.setDate(now.getDate()+(Math.floor(t/1440)-now.getDay()+7)%7);at.setHours(Math.floor(t%1440/60),t%60,0,0);
+    const at=new Date(now);at.setDate(now.getDate()+(x.day-now.getDay()+7)%7);at.setHours(h,m,0,0);
     if(at<=now)at.setDate(at.getDate()+7);
     if(!best||at<best.at)best={at,x};
   });
   top1.style.display=best?'':'none';
   if(!best)return;
   const min=Math.ceil((best.at-now)/6e4),d=Math.floor(min/1440),hr=Math.floor(min%1440/60),mn=min%60;
-  top1.textContent='⏰ '+best.x.name+': المنبه '+days[best.at.getDay()]+' الساعة '+best.at.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+' - فاضل '+(d?d+' يوم و':'')+hr+' ساعة و'+mn+' دقيقة';
+  top1.textContent='📚 فاضل '+(d?d+' يوم و':'')+(hr?hr+' ساعة و':'')+mn+' دقيقة على '+best.x.name;
 }
+tick();
 setInterval(tick,1000);
 const q=id=>box.querySelector('#'+id);
 function show(){
@@ -89,8 +92,8 @@ q('lsAdd').onclick=async()=>{
     const [h,m]=time.split(':').map(Number);
     let t=day*1440+h*60+m-before;t=(t+10080)%10080;
     const id=900000+Math.floor(Math.random()*90000);
-    await L.createChannel({id:'adhan',name:'الأذان',sound:'adhan.mp3',importance:5,visibility:1});
-    await L.schedule({notifications:[{id,title:'⏰ اصحى! '+name,body:'ميعاد الدرس '+days[day]+' '+time,channelId:'adhan',schedule:{on:{weekday:Math.floor(t/1440)+1,hour:Math.floor(t%1440/60),minute:t%60},allowWhileIdle:true}}]});
+    await L.createChannel({id:'lesson',name:'منبه الدروس',sound:'lesson.mp3',importance:5,visibility:1});
+    await L.schedule({notifications:[{id,title:'⏰ اصحى! '+name,body:'ميعاد الدرس '+days[day]+' '+time,channelId:'lesson',schedule:{on:{weekday:Math.floor(t/1440)+1,hour:Math.floor(t%1440/60),minute:t%60},allowWhileIdle:true}}]});
     save(read().concat({id,name,day,time,before}));show();
     alert('تم ضبط المنبه، وهيتكرر كل أسبوع ✅');
   }catch(e){alert('مقدرتش أظبط المنبه، جرب تاني.')}
