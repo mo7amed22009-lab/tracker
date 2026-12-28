@@ -63,6 +63,7 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 #look #clr{gap:3px;width:100%;justify-content:center;flex-wrap:nowrap}#look #clr button{width:22px;height:22px;min-width:0;min-height:0;border-width:1px}#look #clr input,#look #ink{width:28px!important;height:24px!important;padding:0!important}
 #look button:not(#clr button),#look select{padding:2px 6px;font-size:13px;min-height:0;width:auto}
 #mushaf{margin-top:48px}
+#qari{display:block;width:min(260px,80%);min-width:0;margin-inline:auto;font-size:13px;padding:4px 8px;text-overflow:ellipsis}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -419,8 +420,15 @@ hs.onchange=()=>{off=+hs.value;st('hijri',off);apply()};
 // زرار النهارده
 const tb=el('button','النهارده');tb.style.width='100%';tb.onclick=()=>go(today());q('dt').parentElement.append(tb);
 // نسخة احتياطية كملف
-const down=el('button','⬇️ نزّل ملف'),up=el('button','⬆️ استرجع من ملف'),f=el('input');f.type='file';f.accept='.json,application/json';f.hidden=true;
-down.onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='نسخة-المتابعة-'+iso(clamp())+'.json';document.body.append(a);a.click();a.remove();q('msg').textContent='الملف بيتنزّل.'};
+const down=el('button','⬇️ نزّل ملف'),up=el('button','⬆️ استرجع من ملف'),f=el('input');f.type='file';f.hidden=true;
+down.onclick=async()=>{const text=JSON.stringify(S),base='tracker-backup-'+iso(clamp()),say=m=>q('msg').textContent=m;
+const C=window.Capacitor,P=C?.Plugins||{},app=C?.isNativePlatform?.()||/; wv\)/.test(navigator.userAgent);
+if(!app){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=base+'.json';document.body.append(a);a.click();a.remove();say('الملف بيتنزّل.');return}
+try{if(P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:base+'.json',data:text,directory:'CACHE',encoding:'utf8'});await P.Share.share({files:[r.uri]});say('تم فتح المشاركة.');return}
+const file=new File([text],base+'.txt',{type:'text/plain'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});say('تم فتح المشاركة.');return}}
+catch(e){if(e.name=='AbortError'||/cancel/i.test(e.message)){say('لغيت المشاركة.');return}}
+q('bk').value=text;q('bk').select();let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){ok=document.execCommand('copy')}
+say(ok?'التطبيق مش بيقدر ينزّل ملفات، فنسخت البيانات. الصقها في رسالة لنفسك أو في الملاحظات.':'التطبيق مش بيقدر ينزّل ملفات. انسخ النص اللي في المربع واحفظه.')};
 up.onclick=()=>f.click();f.onchange=async()=>{if(!f.files[0])return;q('bk').value=await f.files[0].text();q('imp').click();f.value=''};
 q('exp').parentElement.append(down,up,f);
 // بومودورو

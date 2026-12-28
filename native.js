@@ -175,7 +175,7 @@ set.addEventListener('change',async e=>{
 });
 set.querySelector('#pickTone').onclick=async()=>{
   const type=set.querySelector('#which').value,N=C.Plugins.NativeSettings;
-  if(!N){alert('الزرار ده محتاج تثبت آخر نسخة من التطبيق.');return}
+  if(!N){try{await ch(type);alert('افتح إعدادات الموبايل ← التطبيقات ← متابعة ← الإشعارات، ودوس على «'+types[type]+'» وبعدين «الصوت» واختار النغمة.')}catch(e){alert('مقدرتش أجهز التنبيه ده، جرب تاني.')}return}
   try{
     await ch(type);
     alert('هتتفتح إعدادات الإشعارات. دوس على «'+types[type]+'» وبعدين «الصوت» واختار النغمة.');
