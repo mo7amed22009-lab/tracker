@@ -741,5 +741,15 @@ let t;find.oninput=()=>{clearTimeout(t);t=setTimeout(search,300)};
 page.append(find,info,list,more);search()}
 addEventListener('hashchange',()=>{if(location.hash=='#hadith')home()});home()})();
 </script>
+<script>
+// رسالة تنزيل التطبيق: على الموقع بس
+(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));
+if(!b||window.Capacitor?.isNativePlatform?.()||/; wv\)/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+const bar=document.createElement('div'),go=document.createElement('button'),x=document.createElement('button');
+bar.style.cssText='display:flex;gap:8px;max-width:560px;margin:auto;padding:10px 16px 0';
+go.textContent='📲 نزّل التطبيق على موبايلك';go.style.cssText='flex:1;padding:12px';x.textContent='✕';x.setAttribute('aria-label','اقفل الرسالة');
+go.onclick=()=>{location.hash='settings';setTimeout(()=>{b.scrollIntoView({block:'center'});b.click()},100)};x.onclick=()=>bar.remove();
+bar.append(go,x);document.body.prepend(bar)})();
+</script>
 <script src="native.js"></script>
 </body></html>
