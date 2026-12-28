@@ -57,7 +57,7 @@ const ch=async type=>{
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
-const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal()])].join('|'):''};
+const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n))])].join('|'):''};
 async function plan(ask){
   if(busy)return;busy=true;
   try{
@@ -67,13 +67,15 @@ async function plan(ask){
     const c=cities.find(x=>x.id==load('city'));
     if(!c){if(ask)alert('اختار مدينتك الأول.');return}
     const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),dCh=DAY_SND?await ch('adhan2'):aCh,every=sal().every;
+    const own={};
+    for(const n of Object.keys(names)){if(!localStorage.getItem('cust-'+n))continue;own[n]='c_p_'+n;await L.createChannel({id:own[n],name:'أذان '+names[n]+' (بتاعي)',importance:5,visibility:1,sound:(DAY_SND&&n!=='Fajr'?snd().adhan2:snd().adhan)+'.mp3'})}
     for(let i=0;i<7;i++){
       const d=new Date();d.setDate(d.getDate()+i);
       const date=[d.getDate(),d.getMonth()+1,d.getFullYear()].map(v=>String(v).padStart(2,'0')).join('-');
       const r=await(await fetch(`https://api.aladhan.com/v1/timings/${date}?latitude=${pos.lat}&longitude=${pos.lng}&method=${c.m}`)).json();
       Object.keys(names).forEach((n,j)=>{
         const [h,m]=r.data.timings[n].slice(0,5).split(':'),at=new Date(d);at.setHours(+h,+m,0,0);
-        if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:n==='Fajr'?aCh:dCh,adhan:true,schedule:{at,allowWhileIdle:true}});
+        if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
     for(let i=-1;i<3;i++)for(let t=8*60;t<=26*60&&sal().on;t+=every){

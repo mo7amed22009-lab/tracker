@@ -194,7 +194,7 @@ const API='https://api.alquran.cloud/v1/surah';
 const getJSON=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return(await r.json()).data};
 let want=1;try{want=+localStorage.getItem('sura')||1}catch(e){}
 async function sura(n){want=n;audio(n);try{localStorage.setItem('sura',n)}catch(e){}$('ayat').textContent='';$('qmsg').textContent='بيحمّل...';
-try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;$('ayat').textContent='';d.ayahs.forEach(a=>{const x=document.createElement('span');x.textContent=a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾ ';x.dataset.a=a.numberInSurah;x.onclick=()=>{mark={s:n,a:a.numberInSurah};store('mark',JSON.stringify(mark));store('markname',$('sura').selectedOptions[0]?.text.replace(/^\d+\. /,'')||'');cue(a.numberInSurah,!$('au').paused)};$('ayat').append(x)});$('qmsg').textContent='';paint();if(jump){jump=false;$('ayat').querySelector('.mk')?.scrollIntoView({block:'center'})}}
+try{const d=await getJSON(API+'/'+n+'/quran-uthmani');if(n!=want)return;$('ayat').textContent='';d.ayahs.forEach(a=>{const x=document.createElement('span');x.textContent=a.text+' ﴿'+a.numberInSurah.toLocaleString('ar-EG')+'﴾ ';x.dataset.a=a.numberInSurah;x.dataset.p=a.page||1;x.onclick=()=>{mark={s:n,a:a.numberInSurah};store('mark',JSON.stringify(mark));store('markname',$('sura').selectedOptions[0]?.text.replace(/^\d+\. /,'')||'');cue(a.numberInSurah,!$('au').paused)};$('ayat').append(x)});$('qmsg').textContent='';window.qStart?.(mark&&mark.s==n?mark.a:0);paint();if(jump){jump=false;$('ayat').querySelector('.mk')?.scrollIntoView({block:'center'})}}
 catch(e){if(n==want)$('qmsg').textContent='السورة محملتش. اتأكد من النت واختارها تاني.'}}
 async function mushaf(){if(!$('mushaf').open||$('sura').length)return;$('qmsg').textContent='بيحمّل...';
 try{const L=await getJSON(API);if($('sura').length)return;L.forEach(x=>$('sura').add(new Option(x.number+'. '+x.name,x.number)));$('sura').value=want;sura(want)}
@@ -202,7 +202,7 @@ catch(e){$('qmsg').textContent='المصحف محملش. اتأكد من الن�
 $('mushaf').ontoggle=mushaf;$('sura').onchange=()=>sura(+$('sura').value);
 const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let mark=null,jump=false;try{mark=JSON.parse(load('mark'))}catch(e){}
-function paint(){for(const x of $('ayat').children){const rd=reading&&x.dataset.a==vs;x.className=(mark&&mark.s==want&&mark.a==x.dataset.a?'mk':'')+(rd?' rd':'');if(rd){const b=x.getBoundingClientRect();if(b.top<80||b.bottom>innerHeight-20)x.scrollIntoView({block:'center',behavior:'smooth'})}}}
+function paint(){for(const x of $('ayat').children){const rd=reading&&x.dataset.a==vs;x.className=(mark&&mark.s==want&&mark.a==x.dataset.a?'mk':'')+(rd?' rd':'');if(rd){window.qShow?.(x.dataset.p);const b=x.getBoundingClientRect();if(b.top<80||b.bottom>innerHeight-20)x.scrollIntoView({block:'center',behavior:'smooth'})}}}
 $('gomark').onclick=()=>{if(!mark||!$('sura').length){$('qmsg').textContent=mark?'استنى المصحف يحمّل.':'لسه محطتش علامة.';return}jump=true;$('sura').value=mark.s;sura(mark.s)};
 const R=[['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد']];
 R.forEach(q=>$('qari').add(new Option(q[1],q[0])));if(R.some(q=>q[0]==load('qari')))$('qari').value=load('qari');
@@ -287,7 +287,7 @@ q('off').onclick=async()=>{const m=q('offmsg'),btn=q('off');if(!window.caches){m
 btn.disabled=true;let n=0;try{const c=await caches.open('tracker-offline-v1');
 const data=async u=>{const hit=await c.match(u);if(hit)return(await hit.json()).data;for(let t=0;;t++){try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);await c.put(u,r.clone());return(await r.json()).data}catch(e){if(t==3)throw e;await new Promise(z=>setTimeout(z,3000*(t+1)))}}};
 await data(API);for(n=1;n<=114;n++){m.textContent=`بيحمّل سورة ${n} من 114...`;await data(API+'/'+n+'/quran-uthmani')}
-for(const u of ['./','index.html','cities.json','manifest.json'])try{await c.add(u)}catch(e){}
+for(const u of ['./','index.html','native.js','mod.js','cities.json','manifest.json'])try{await c.add(u)}catch(e){}
 try{for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);for(const x of t.matchAll(/url\((https:[^)]+)\)/g))await c.add(x[1])}}catch(e){}
 m.textContent='تمام، المصحف كله اتحفظ على الموبايل ✅'}catch(e){m.textContent=`التحميل وقف عند سورة ${n} (${e.message||e.name}). دوس تاني وهيكمل من مكانه.`}btn.disabled=false};
 
@@ -607,9 +607,7 @@ const sel=el('select'),lab=el('label','القسم اللي يظهر الأول '
 const ph=q('checks').previousElementSibling;if(sel.value&&q(sel.value))ph.before(q(sel.value));sel.onchange=()=>{st('first',sel.value);location.reload()};
 // تثبيت التطبيق
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});const im=el('small');
-bb.append(btn('📲 ثبّت التطبيق على الموبايل',async()=>{
-if(/Android/i.test(navigator.userAgent)){try{if((await fetch('tracker.apk',{method:'HEAD',cache:'no-store'})).ok){const l=document.createElement('a');l.href='tracker.apk';l.download='tracker.apk';document.body.append(l);l.click();l.remove();im.textContent='التطبيق بيتنزّل. افتح الملف ووافق على التثبيت.';try{localStorage.setItem('gotapp','1')}catch(e){}document.getElementById('appbar')?.remove();return}}catch(e){}im.textContent='التطبيق محملش. اتأكد من النت وجرب تاني.';return}
-if(ev){ev.prompt();ev=null}else im.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'في Safari دوس على زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية».':'من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
+bb.append(btn('📲 ثبّت التطبيق على الموبايل',()=>{if(ev){ev.prompt();ev=null}else im.textContent='من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
 // شهادة الشهر
 const cert=el('div',null,'z');cert.hidden=true;cert.style.textAlign='center';
 q('sumbox').append(btn('🏆 شهادة الشهر',()=>{const m=iso(Math.max(0,Math.min(today(),D.length-1))).slice(0,7),ids=D.map((_,i)=>i).filter(i=>iso(i).startsWith(m)&&i<=today());
@@ -696,7 +694,8 @@ const normal=[['makkah','أذان مكة',A+'Adhan-Makkah.mp3'],['makkah2','أذ
 const fajr=[['app','أذان التطبيق الأصلي (المكي)','adhan.mp3'],['f1','أذان الفجر ١',A+'Adhan-fajr.mp3'],['f2','أذان الفجر ٢',K+'adhan_fajr.mp3'],['f3','أذان الفجر (الدوحة)',Q+'adhan_fajr.mp3'],['saf_alafasy','أذان الفجر: مشاري العفاسي',cdn+'sawt-alsakeenah/adhan@main/adhan_alafasy_fajr.mp3'],['saf_binmajid','أذان الفجر: ابن ماجد',cdn+'sawt-alsakeenah/adhan@main/adhan_binmajid_fajr.mp3'],['saf_makkah','أذان الفجر: مكة (تسجيل تاني)',cdn+'sawt-alsakeenah/adhan@main/adhan_makkah_fajr.mp3'],['saf_madinah','أذان الفجر: المدينة (تسجيل تاني)',cdn+'sawt-alsakeenah/adhan@main/adhan_madinah_fajr.mp3']];
 const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
 const list=k=>k=='Fajr'?fajr:normal;
-const get=k=>{let v=null;try{v=localStorage.getItem('snd-'+k)}catch(e){}return list(k).find(x=>x[0]==v)||list(k)[0]};
+const get=k=>{let v=null;try{v=localStorage.getItem('snd-'+k)}catch(e){}if(v=='custom'&&window.myAdhan?.[k])return['custom','أذاني: '+window.myAdhan[k].name,window.myAdhan[k].url];return list(k).find(x=>x[0]==v)||list(k)[0]};
+window.sndHome=()=>home();
 let cur='Fajr';window.adhanPick=k=>{cur=k;const a=window.adhanAu,u=get(k)[2];if(a&&a.getAttribute('src')!=u)a.src=u};
 const page=q('sndpage'),test=new Audio();let playing=null;
 const stop=()=>{test.pause();if(playing){playing.textContent='▶️ اسمع';playing=null}};
@@ -709,7 +708,7 @@ const msg=el('small');
 list(k).forEach(([id,name,url])=>{const r=el('div',null,'row'),on=get(k)[0]==id,play=el('button','▶️ اسمع'),use=el('button',on?'✅ مختار':'اختار');play.type=use.type='button';
 play.onclick=()=>{const was=playing==play;stop();msg.textContent='';if(was)return;window.adhanAu?.pause();playing=play;play.textContent='⏹ وقّف';test.src=url;test.play().catch(e=>{if(e.name=='AbortError')return;stop();msg.textContent='الصوت محملش، اتأكد من النت أو جرب صوت تاني.'})};
 use.onclick=()=>{try{localStorage.setItem('snd-'+k,id)}catch(e){}open_(k,n)};
-r.append(el('span',name),play,use);page.append(r)});page.append(msg);scrollTo(0,0)}
+r.append(el('span',name),play,use);page.append(r)});page.append(msg);window.addMine?.(page,k,n,()=>open_(k,n),stop);scrollTo(0,0)}
 // لو اللينك وقع نرجع للصوت المحفوظ جوه التطبيق
 const a=window.adhanAu;if(a)a.addEventListener('error',()=>{const local=cur=='Fajr'?'adhan.mp3':'adhan_normal.mp3';if(a.getAttribute('src')!=local){const was=!a.paused;a.src=local;if(was)a.play().catch(()=>{})}});
 addEventListener('hashchange',()=>{if(location.hash=='#sounds')home()});home()})();
@@ -731,26 +730,19 @@ async function open_(id,n){const my=++token;page.textContent='';const msg=el('p'
 let all;try{all=await load(id)}catch(e){if(my==token){msg.textContent='التحميل فشل، اتأكد من النت.';page.append(big('جرّب تاني',()=>open_(id,n)))}return}
 if(my!=token)return;msg.remove();
 const find=el('input');find.placeholder='ابحث بكلمة أو برقم الحديث';find.setAttribute('aria-label','بحث');find.style.width='100%';
-const info=el('small'),list=el('div'),more=big('عرض المزيد',()=>draw());let plain=null,res=all,shown=0;
-function draw(){res.slice(shown,shown+20).forEach(x=>{const d=el('div');d.style.cssText='border-bottom:1px solid #8884;padding:10px 0;line-height:2';
-d.append(el('b','حديث رقم '+x.hadithnumber),el('div',x.text.replace(/<[^>]*>/g,' ')));list.append(d)});shown+=20;more.hidden=shown>=res.length}
+const info=el('small'),list=el('div','','book'),more=el('div','','pager');let plain=null,res=all,shown=0;
+const PER=3,key='hpage-'+id,prevB=el('button','→ السابقة'),nextB=el('button','التالية ←'),num=el('input'),of=el('span');num.type='number';num.min=1;num.setAttribute('aria-label','رقم الصفحة');more.append(prevB,num,of,nextB);
+const pages=()=>Math.max(1,Math.ceil(res.length/PER)),turn=p=>{shown=Math.min(pages()-1,Math.max(0,p));if(res===all)try{localStorage.setItem(key,shown)}catch(e){}draw();list.scrollIntoView({block:'start'})};
+prevB.onclick=()=>turn(shown-1);nextB.onclick=()=>turn(shown+1);num.onchange=()=>turn((+num.value||1)-1);window.swipe?.(list,d=>turn(shown+d));
+function draw(){list.textContent='';res.slice(shown*PER,shown*PER+PER).forEach(x=>{const d=el('div');d.style.cssText='border-bottom:1px solid #8884;padding:10px 0;line-height:2';
+d.append(el('b','حديث رقم '+x.hadithnumber),el('div',x.text.replace(/<[^>]*>/g,' ')));list.append(d)});num.value=shown+1;of.textContent='من '+pages();prevB.disabled=shown<=0;nextB.disabled=shown>=pages()-1}
 function search(){const v=find.value.trim();if(!v)res=all;else if(/^\d+$/.test(v))res=all.filter(x=>String(x.hadithnumber)==v);
 else{plain=plain||all.map(x=>norm(x.text));const k=norm(v);res=all.filter((x,i)=>plain[i].includes(k))}
-info.textContent='عدد الأحاديث: '+res.length;list.textContent='';shown=0;draw()}
+info.textContent='عدد الأحاديث: '+res.length;shown=0;if(res===all)try{shown=Math.min(pages()-1,+localStorage.getItem(key)||0)}catch(e){}draw()}
 let t;find.oninput=()=>{clearTimeout(t);t=setTimeout(search,300)};
 page.append(find,info,list,more);search()}
 addEventListener('hashchange',()=>{if(location.hash=='#hadith')home()});home()})();
 </script>
-<script>
-// رسالة تنزيل التطبيق: على الموقع بس
-(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));
-if(!b||window.Capacitor?.isNativePlatform?.()||/; wv\)/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
-try{if(localStorage.getItem('gotapp'))return}catch(e){}
-const bar=document.createElement('div'),go=document.createElement('button'),x=document.createElement('button');
-bar.id='appbar';bar.style.cssText='display:flex;gap:8px;max-width:560px;margin:auto;padding:10px 16px 0';
-go.textContent='📲 نزّل التطبيق على موبايلك';go.style.cssText='flex:1;padding:12px';x.textContent='✕';x.setAttribute('aria-label','اقفل الرسالة');
-go.onclick=()=>{location.hash='settings';setTimeout(()=>{b.scrollIntoView({block:'center'});b.click()},100)};x.onclick=()=>bar.remove();
-bar.append(go,x);document.body.prepend(bar)})();
-</script>
 <script src="native.js"></script>
+<script src="mod.js"></script>
 </body></html>
