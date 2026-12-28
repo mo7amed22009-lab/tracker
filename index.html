@@ -608,7 +608,7 @@ const ph=q('checks').previousElementSibling;if(sel.value&&q(sel.value))ph.before
 // تثبيت التطبيق
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});const im=el('small');
 bb.append(btn('📲 ثبّت التطبيق على الموبايل',async()=>{
-if(/Android/i.test(navigator.userAgent)){try{if((await fetch('tracker.apk',{method:'HEAD',cache:'no-store'})).ok){const l=document.createElement('a');l.href='tracker.apk';l.download='tracker.apk';document.body.append(l);l.click();l.remove();im.textContent='التطبيق بيتنزّل. افتح الملف ووافق على التثبيت.';return}}catch(e){}}
+if(/Android/i.test(navigator.userAgent)){try{if((await fetch('tracker.apk',{method:'HEAD',cache:'no-store'})).ok){const l=document.createElement('a');l.href='tracker.apk';l.download='tracker.apk';document.body.append(l);l.click();l.remove();im.textContent='التطبيق بيتنزّل. افتح الملف ووافق على التثبيت.';try{localStorage.setItem('gotapp','1')}catch(e){}document.getElementById('appbar')?.remove();return}}catch(e){}im.textContent='التطبيق محملش. اتأكد من النت وجرب تاني.';return}
 if(ev){ev.prompt();ev=null}else im.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'في Safari دوس على زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية».':'من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
 // شهادة الشهر
 const cert=el('div',null,'z');cert.hidden=true;cert.style.textAlign='center';
@@ -745,8 +745,9 @@ addEventListener('hashchange',()=>{if(location.hash=='#hadith')home()});home()})
 // رسالة تنزيل التطبيق: على الموقع بس
 (()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('ثبّت التطبيق'));
 if(!b||window.Capacitor?.isNativePlatform?.()||/; wv\)/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+try{if(localStorage.getItem('gotapp'))return}catch(e){}
 const bar=document.createElement('div'),go=document.createElement('button'),x=document.createElement('button');
-bar.style.cssText='display:flex;gap:8px;max-width:560px;margin:auto;padding:10px 16px 0';
+bar.id='appbar';bar.style.cssText='display:flex;gap:8px;max-width:560px;margin:auto;padding:10px 16px 0';
 go.textContent='📲 نزّل التطبيق على موبايلك';go.style.cssText='flex:1;padding:12px';x.textContent='✕';x.setAttribute('aria-label','اقفل الرسالة');
 go.onclick=()=>{location.hash='settings';setTimeout(()=>{b.scrollIntoView({block:'center'});b.click()},100)};x.onclick=()=>bar.remove();
 bar.append(go,x);document.body.prepend(bar)})();
