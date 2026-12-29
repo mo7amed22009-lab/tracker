@@ -70,6 +70,14 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5b009680-68ea-4837-b3e4-9010488aedd6",serviceWorkerPath:"tracker/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/tracker/"},notifyButton:{enable:false}})});
 </script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8GTMBBNVKZ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8GTMBBNVKZ');
+</script>
 </head><body><main>
 <label class="row">إنت ولد ولا بنت؟<select id="sex"><option value="">اختار</option><option value="m">ولد</option><option value="f">بنت</option></select></label>
 <div class="row"><button id="prev">السابق</button><input type="date" id="dt" min="2026-12-27" max="2027-06-30" aria-label="التاريخ"><button id="next">التالي</button></div>
@@ -753,4 +761,25 @@ addEventListener('hashchange',()=>{if(location.hash=='#hadith')home()});home()})
 <script src="mod.js"></script>
 <script src="account.js"></script>
 <script src="extras.js"></script>
+<script>
+document.addEventListener('click', function(e) {
+  if (typeof gtag !== 'function') return;
+  const el = e.target.closest('a, button');
+  if (!el) return;
+  const txt = (el.textContent || '').trim();
+
+  // تتبع تنزيل التطبيق APK
+  if (txt.includes('ثبّت التطبيق') || (el.getAttribute('href') || '').includes('tracker.apk')) {
+    gtag('event', 'download_apk', { app_file: 'tracker.apk' });
+  }
+  // تتبع تحميل المصحف أوفلاين
+  else if (el.id === 'off') {
+    gtag('event', 'download_quran_offline');
+  }
+  // تتبع تحميل النسخة الاحتياطية
+  else if (txt.includes('نزّل ملف')) {
+    gtag('event', 'download_backup');
+  }
+});
+</script>
 </body></html>
