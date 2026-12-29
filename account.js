@@ -31,13 +31,14 @@ const hasWork=async()=>{if(ld('name')||ld('lessons')||ld('mark'))return true;if(
 
 /* الصور */
 const MAX=1048576;
+const tooBig=e=>e.status==413||/maximum allowed size/i.test(e.message);
 const obj=(key,p)=>'photos/'+ses.uid+'/'+key+'-'+p+'.jpg';
 async function syncPhotos(remote){
  const del=new Set([...jl('qp-del',[]),...(remote.del||[])]),photos={...(remote.photos||{})},local=await photoKeys();let changed=false;
  for(const k of del){if(photos[k]){for(const p of photos[k].a?['q','a']:['q'])await api('/storage/v1/object/'+obj(k,p),{method:'DELETE'}).catch(e=>{if(e.status!=404&&e.status!=400)throw e});delete photos[k]}
   if(local.includes(k)){await window.mineDB('readwrite',o=>o.delete(k));changed=true}}
  for(const k of local){if(del.has(k)||photos[k])continue;const v=await window.mineDB('readonly',o=>o.get(k));if(v.q.size>MAX||v.a?.size>MAX){skipped=true;continue}
-  for(const p of ['q','a'])if(v[p])await api('/storage/v1/object/'+obj(k,p),{method:'POST',body:v[p],headers:{'Content-Type':'image/jpeg','x-upsert':'true'}});
+  try{for(const p of ['q','a'])if(v[p])await api('/storage/v1/object/'+obj(k,p),{method:'POST',body:v[p],headers:{'Content-Type':'image/jpeg','x-upsert':'true'}})}catch(e){if(!tooBig(e))throw e;skipped=true;continue}
   photos[k]={t:v.t,a:!!v.a}}
  for(const [k,m] of Object.entries(photos)){if(local.includes(k))continue;
   const get=p=>api('/storage/v1/object/authenticated/'+obj(k,p),{raw:true}),q=await get('q'),a=m.a?await get('a'):null;
@@ -49,7 +50,7 @@ async function syncPhotos(remote){
 async function syncBg(remote){
  const v=ld('bgv'),path='photos/'+ses.uid+'/background.jpg';if(!v)return remote.bg||null;
  const f=await window.mineDB('readonly',o=>o.get('photo')),have=f&&(f.v||'1')==v;
- if(remote.bg!=v){if(!have)return remote.bg||null;if(f.blob.size>MAX){skipped=true;return remote.bg||null}await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'image/jpeg','x-upsert':'true'}})}
+ if(remote.bg!=v){if(!have)return remote.bg||null;if(f.blob.size>MAX){skipped=true;return remote.bg||null}try{await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'image/jpeg','x-upsert':'true'}})}catch(e){if(!tooBig(e))throw e;skipped=true;return remote.bg||null}}
  else if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await window.mineDB('readwrite',o=>o.put({blob,v},'photo'));window.loadBg?.()}
  return v}
 
@@ -68,7 +69,7 @@ async function syncSounds(remote,kv){
    if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await putRec(x,{name:old[x].name,blob,v:want});st(custKey(x),want);changed=true}}
   else if(have&&f.blob.size>MAX){skipped=true;if(old[x])out[x]=old[x]}
   else if(have){try{await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'audio/mpeg','x-upsert':'true'}});out[x]={v:want,name:f.name}}
-    catch(e){if(e.status!=413)throw e;skipped=true;if(old[x])out[x]=old[x]}}
+    catch(e){if(!tooBig(e))throw e;skipped=true;if(old[x])out[x]=old[x]}}
   else if(old[x])out[x]=old[x]}
  if(changed)await window.loadSounds?.();
  return out}
@@ -108,7 +109,7 @@ let mode='login',mail='',pass='';
 const input=(type,ph,val,ac)=>{const i=el('input');i.type=type;i.placeholder=ph;i.value=val||'';i.autocomplete=ac;i.style.cssText='width:100%!important;margin:4px 0';return i};
 const explain=e=>{const m=e.message||'';if(e.status==429||/rate limit/i.test(m))return'طلبات كتير. استنى شوية وجرب تاني.';if(/Invalid login/i.test(m))return'الإيميل أو الباسوورد غلط.';if(/not confirmed/i.test(m))return'الإيميل لسه متأكدش.';if(/expired|invalid/i.test(m)&&/token|otp/i.test(m))return'الكود غلط أو انتهى.';if(/password/i.test(m))return'الباسوورد ضعيف أو زي القديم. اكتب 6 حروف أو أكتر.';if(e instanceof TypeError)return'مفيش اتصال بالنت.';return'حصلت مشكلة: '+m};
 function draw(note){
- box.textContent='';box.append(el('b','👤 حسابي'));const msg=el('small',note||'');msg.style.display='block';
+ box.textContent='';box.append(el('b','👤 حسابي (نسخة 2)'));const msg=el('small',note||'');msg.style.display='block';
  const go=(b,f)=>async()=>{b.disabled=true;msg.textContent='لحظة...';try{await f()}catch(e){msg.textContent=explain(e)}b.disabled=false};
  const add=(label,f)=>{const b=btn(label);b.onclick=go(b,f);b.style.cssText='width:100%;margin-top:6px';box.append(b);return b};
  const link=(label,m)=>add(label,async()=>{mode=m;draw('')});
