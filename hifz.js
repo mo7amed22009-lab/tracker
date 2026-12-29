@@ -1,7 +1,13 @@
 /* اختبر حفظك بالصوت: أخضر للصح وأحمر للمنسي */
 (()=>{
 const box=document.getElementById('ayat'),au=document.getElementById('au');if(!box)return;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* جوه تطبيق الأندرويد بنستخدم التعرف على الصوت بتاع الموبايل نفسه */
+function appSR(){const C=window.Capacitor,P=C?.isNativePlatform?.()&&C.Plugins?.Speech;if(!P)return;
+ let cur=null,last='';const send=(t,fin)=>cur?.onresult?.({resultIndex:0,results:[Object.assign([{transcript:t}],{isFinal:fin})]});
+ P.addListener('speech',d=>{if(!cur)return;last=d.fin?'':d.text;send(d.text,!!d.fin)});
+ P.addListener('speechend',d=>{const r=cur;if(!r)return;if(last){send(last,true);last=''}if(cur!==r)return;if(d.error)r.onerror?.({error:d.error});r.onend?.()});
+ return class{start(){cur=this;last='';P.start().catch(e=>{if(cur!==this)return;this.onerror?.({error:e.message});this.onend?.()})}abort(){if(cur===this){cur=null;P.stop()}}}}
+const SR=appSR()||window.SpeechRecognition||window.webkitSpeechRecognition;
 const css=document.createElement('style');
 css.textContent='#ayat span[data-r=ok]{background:#22c55e55;border-radius:6px;filter:none!important}#ayat span[data-r=no]{background:#ef444455;border-radius:6px;filter:none!important}#hifz{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:6;text-align:center;padding:8px;background:var(--card,#fff);border-radius:10px}#ayat span[data-cur]{outline:3px solid #e9b949;border-radius:6px}#hifz button{margin:4px;font-size:18px}';
 document.head.append(css);
@@ -47,7 +53,7 @@ function hear(e){let interim='';for(let i=e.resultIndex;i<e.results.length;i++){
  const h=[...hit],p=follow(split(interim),pos,h);paintTo(p,h)}
 function stop(){on2=false;const r=rec;rec=null;if(r){r.onend=null;r.onresult=null;r.abort()}mic.textContent='🎤 ابدأ التسميع';[...box.children].forEach(x=>x.removeAttribute('data-cur'))}
 function listen(){const r=rec=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.onresult=hear;
- r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){stop();msg.textContent='لازم تسمح للموقع باستخدام المايك.'}else if(e.error=='network'){stop();msg.textContent='التسميع محتاج نت.'}};
+ r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){stop();msg.textContent='لازم تسمح للموقع باستخدام المايك.'}else if(e.error=='unavailable'){stop();msg.textContent='الموبايل مفيهوش خدمة التعرف على الصوت العربي. حدّث تطبيق Google وجرب تاني.'}else if(e.error=='network'){stop();msg.textContent='التسميع محتاج نت.'}};
  /* المتصفح بيقفل المايك مع السكوت، فبنفتحه تاني */
  r.onend=()=>{if(on2&&rec==r)setTimeout(()=>{if(on2&&rec==r)listen()},250)};
  try{r.start()}catch(e){stop();msg.textContent='المايك مشتغلش.'}}

@@ -54,14 +54,27 @@ if(window.photoBox){const area=el('div');let last=null,url=[];
  async function next(){url.splice(0).forEach(u=>URL.revokeObjectURL(u));area.textContent='';
   const keys=await window.mineDB('readonly',o=>o.getAllKeys(IDBKeyRange.bound('qp-','qp-~')));
   if(!keys.length){area.append(el('small','صوّر سؤال واحفظه الأول.'));return}
-  const s=stats(),pool=keys.length>1?keys.filter(k=>k!=last):keys,weight=k=>s[k]?.w??3;
+  const s=stats(),now=today(),due=keys.filter(k=>s[k]?.due<=now),fresh=keys.filter(k=>s[k]?.due==null),base=due.length?due:fresh.length?fresh:keys,pool=base.length>1?base.filter(k=>k!=last):base,weight=k=>s[k]?.w??3;
   let r=Math.random()*pool.reduce((a,k)=>a+weight(k),0),key=pool.find(k=>(r-=weight(k))<0)||pool[0];last=key;
   const v=await window.mineDB('readonly',o=>o.get(key));area.append(el('b',v.t||'سؤال'),img(v.q));
-  const mark=ok=>{const s=stats(),w=s[key]?.w??3;s[key]={w:ok?Math.max(1,w-2):Math.min(12,w+4)};st('quiz',JSON.stringify(s));window.syncNow?.();next()};
+  const mark=ok=>{const s=stats(),w=s[key]?.w??3;const x={w:ok?Math.max(1,w-2):Math.min(12,w+4)},old=s[key],t=today();
+   if(!ok){x.step=0;x.due=t+1}else if(old?.step!=null){if(old.due>t){x.step=old.step;x.due=old.due}else if(old.step<2){x.step=old.step+1;x.due=t+[3,7][old.step]}}
+   s[key]=x;st('quiz',JSON.stringify(s));window.syncNow?.();next()};
   const after=el('div');after.hidden=true;if(v.a)after.append(img(v.a));after.append(btn('✅ عرفته',()=>mark(true)),btn('❌ معرفتوش',()=>mark(false)));
   const show=btn(v.a?'👁 ورّيني الإجابة':'جاوبت؟ قيّم نفسك',()=>{after.hidden=false;show.hidden=true});
   area.append(show,after,btn('✖ خروج من الاختبار',()=>area.textContent=''))}
  const go=btn('🎯 اختبرني في أسئلتي',()=>next().catch(()=>{}));go.style.width='100%';window.photoBox.append(go,area)}
+
+/* خريطة التزام الشهر */
+const map=el('div',null,'z'),grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center';
+map.append(el('b','🗓 خريطة التزامك الشهر ده'),grid);q('sumbox').append(map);
+const dkey=i=>new Date(start+i*DAY).toISOString().slice(0,10);
+function heat(){grid.textContent='';const t=today(),m=dkey(Math.max(0,Math.min(t,D.length-1))).slice(0,7),ids=D.map((_,i)=>i).filter(i=>dkey(i).startsWith(m));if(!ids.length)return;
+ ['ح','ن','ث','ر','خ','ج','س'].forEach(d=>grid.append(el('small',d)));
+ for(let k=new Date(dkey(ids[0])+'T00:00:00Z').getUTCDay();k>0;k--)grid.append(el('span'));
+ ids.forEach(i=>{const p=i<=t?score(i):0,c=el('div',ar(+dkey(i).slice(8,10)));c.style.cssText='padding:6px 0;border-radius:6px;border:1px solid #8885';
+  if(p>0){c.style.background=`rgba(22,128,95,${.2+.8*Math.min(1,p)})`;if(p>.45)c.style.color='#fff'}if(i==t)c.style.border='2px solid #f0c85a';c.title=Math.round(p*100)+'%';grid.append(c)})}
+heat();addEventListener('hashchange',heat);document.addEventListener('click',()=>setTimeout(heat,100));
 
 /* جديد في التطبيق */
 const VER='3',NEWS=['عدّاد للامتحانات ومشاركة ملخص الأسبوع كصورة','اختبار عشوائي على أسئلتك المصورة','حساب بالإيميل، وبياناتك وصورك وأصواتك بترجعلك على أي موبايل','وقت الإقامة، وتعديل مواقيت الصلاة','أذان من عندك لكل صلاة، وخلفيات لشاشة الأذان','القرآن والأحاديث صفحات زي الكتاب'];
