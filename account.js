@@ -26,7 +26,7 @@ const snap=()=>Object.fromEntries(keys().map(k=>[k,ld(k)]));
 const hash=o=>{const s=JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return String(h)};
 const apply=kv=>{keys().forEach(k=>{if(!(k in kv))st(k,null)});Object.entries(kv).forEach(([k,v])=>{if(!LOCAL.test(k))st(k,v)})};
 const photoKeys=()=>window.mineDB('readonly',o=>o.getAllKeys(IDBKeyRange.bound('qp-','qp-~')));
-const hasWork=async()=>{if(ld('name')||ld('lessons')||ld('mark'))return true;if((await photoKeys()).length)return true;
+const hasWork=async()=>{if(ld('name')||ld('lessons')||ld('mark'))return true;if((await photoKeys()).length)return true;for(const x of SOUNDS)if(await getRec(x))return true;
  return keys().some(k=>{const v=jl(k,null);return v&&v.d&&Object.keys(v.d).length>0})};
 
 /* الصور */
@@ -52,6 +52,26 @@ async function syncBg(remote){
  else if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await window.mineDB('readwrite',o=>o.put({blob,v},'photo'));window.loadBg?.()}
  return v}
 
+/* أصوات الأذان والإقامة: رقم النسخة في av-... */
+const SOUNDS=['adhan-Fajr','adhan-Dhuhr','adhan-Asr','adhan-Maghrib','adhan-Isha','iqama'];
+const custKey=x=>x=='iqama'?'cust-iqama':'cust-'+x.slice(6);
+const getRec=x=>window.mineDB('readonly',o=>o.get(x)),putRec=(x,r)=>window.mineDB('readwrite',o=>o.put(r,x));
+let skipped=false;
+async function syncSounds(remote,kv){
+ const out={},old=remote.snd||{};let changed=false;skipped=false;
+ for(const x of SOUNDS){const key='av-'+x,path='photos/'+ses.uid+'/sound-'+x;let f=await getRec(x),want=ld(key);
+  if(f&&!f.v){f={...f,v:'1'};await putRec(x,f);if(!want&&!old[x]){want='1';st(key,want);kv[key]=want}}
+  if(!want){if(old[x])await api('/storage/v1/object/'+path,{method:'DELETE'}).catch(e=>{if(e.status!=404&&e.status!=400)throw e});
+   if(f){await window.mineDB('readwrite',o=>o.delete(x));st(custKey(x),null);changed=true}continue}
+  const have=f&&f.v==want;
+  if(old[x]?.v==want){out[x]=old[x];
+   if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await putRec(x,{name:old[x].name,blob,v:want});st(custKey(x),want);changed=true}}
+  else if(have){try{await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'audio/mpeg','x-upsert':'true'}});out[x]={v:want,name:f.name}}
+    catch(e){if(e.status!=413)throw e;skipped=true;if(old[x])out[x]=old[x]}}
+  else if(old[x])out[x]=old[x]}
+ if(changed)await window.loadSounds?.();
+ return out}
+
 /* المزامنة */
 async function run(choice){
  if(!ses)return false;
@@ -66,18 +86,18 @@ async function run(choice){
   else choice='ask'}
  if(choice=='ask'){conflict=true;draw('');return false}
  if(choice=='cloud'){
-  if(foreign||!row){for(const k of await photoKeys())if(!remote.photos?.[k])await window.mineDB('readwrite',o=>o.delete(k));await window.mineDB('readwrite',o=>o.delete('photo'));st('qp-del',null)}
+  if(foreign||!row){for(const k of await photoKeys())if(!remote.photos?.[k])await window.mineDB('readwrite',o=>o.delete(k));await window.mineDB('readwrite',o=>o.delete('photo'));for(const x of SOUNDS){await window.mineDB('readwrite',o=>o.delete(x));st(custKey(x),null)}st('qp-del',null)}
   const next=remote.kv||{};reload=hash(next)!=hash(kv);apply(next);kv=snap()}
  if(choice=='device')push=true;
  if(foreign&&choice=='device')st('qp-del',null);
- const ph=await syncPhotos(remote),bg=await syncBg(remote);
- const same=JSON.stringify(ph.photos)==JSON.stringify(remote.photos||{})&&JSON.stringify(ph.del)==JSON.stringify(remote.del||[])&&bg==(remote.bg||null);
+ const ph=await syncPhotos(remote),bg=await syncBg(remote),snd=await syncSounds(remote,kv);
+ const same=JSON.stringify(ph.photos)==JSON.stringify(remote.photos||{})&&JSON.stringify(ph.del)==JSON.stringify(remote.del||[])&&bg==(remote.bg||null)&&JSON.stringify(Object.entries(snd).map(([k,v])=>[k,v.v]).sort())==JSON.stringify(Object.entries(remote.snd||{}).map(([k,v])=>[k,v.v]).sort());
  let at=row?.updated_at;
  if(push||!same||!row){const out=await api('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},
-   body:{user_id:ses.uid,data:{kv,...ph,bg},updated_at:new Date().toISOString()}});at=out[0].updated_at}
+   body:{user_id:ses.uid,data:{kv,...ph,bg,snd},updated_at:new Date().toISOString()}});at=out[0].updated_at}
  st('sb-uid',ses.uid);st('sb-at',at);st('sb-hash',hash(kv));st('sb-ok',String(Date.now()));conflict=null;
  if(reload){location.reload();return true}
- draw('');return true}
+ draw(skipped?'في ملف صوت كبير متعرفش يترفع. اختار ملف أصغر.':'');return true}
 const sync=choice=>{if(busy)return busy.then(()=>sync(choice));busy=run(choice).catch(e=>{if(ses)draw('المزامنة ماتمتش. اتأكد من النت وجرب تاني. ('+e.message+')');return false}).finally(()=>busy=null);return busy};
 window.syncNow=()=>{if(ses&&!conflict)sync()};
 
@@ -98,8 +118,8 @@ function draw(note){
   else{const t=+ld('sb-ok');box.append(el('small',t?'آخر مزامنة: '+new Date(t).toLocaleString('ar-EG'):'لسه متمتش مزامنة'));add('🔄 زامن دلوقتي',()=>sync())}
   add('خروج من الحساب',async()=>{if(!await sync()){msg.textContent=conflict?'اختار الأول تحتفظ بأنهي بيانات.':'مقدرتش أرفع آخر بيانات، فمخرجتش عشان متضيعش.';return}
    await call('/auth/v1/logout?scope=local',{method:'POST',token:ses.at}).catch(()=>{});
-   for(const k of [...await photoKeys(),'photo'])await window.mineDB('readwrite',o=>o.delete(k));apply({});['sb-uid','sb-at','sb-hash','sb-ok','qp-del'].forEach(k=>st(k,null));setSes(null);location.reload()});
-  box.append(el('small','ملفات صوت الأذان والإقامة بتفضل على الموبايل ومش بتترفع.'))}
+   for(const k of [...await photoKeys(),'photo',...SOUNDS])await window.mineDB('readwrite',o=>o.delete(k));SOUNDS.forEach(x=>st(custKey(x),null));apply({});['sb-uid','sb-at','sb-hash','sb-ok','qp-del'].forEach(k=>st(k,null));setSes(null);location.reload()});
+  box.append(el('small','صور الأسئلة والخلفية وأصوات الأذان والإقامة بتترفع مع الحساب.'))}
  else{
   const em=input('email','الإيميل',mail,'email'),pw=input('password',mode=='newpass'?'الباسوورد الجديد':'الباسوورد (6 حروف أو أكتر)',mode=='newpass'?'':pass,mode=='login'?'current-password':'new-password');
   const code=input('text','الكود اللي وصلك (6 أرقام)','','one-time-code');code.inputMode='numeric';code.maxLength=8;
