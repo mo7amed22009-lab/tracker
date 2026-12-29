@@ -51,7 +51,7 @@ const pref=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const DAY_SND=APP&&navigator.userAgent.includes('adhan2');
 const snd=()=>pref('sounds',{adhan2:'adhan_normal',adhan:'adhan',salah:'salah',lesson:'lesson',ward:'default',pomo:'default',azm:'default',aze:'default'});
-const sal=()=>pref('salawat',{on:APP,every:10});
+const sal=()=>({from:'08:00',to:'02:00',...pref('salawat',{on:APP,every:10})});
 const ch=async type=>{
   const v=snd()[type],o={id:'c_'+type,name:{adhan:DAY_SND?'أذان الفجر':'الأذان',adhan2:'أذان باقي الصلوات',salah:'الصلاة على النبي',lesson:'منبه الدروس',ward:'تذكير الورد',pomo:'مؤقت المذاكرة',azm:'أذكار الصباح',aze:'أذكار المساء'}[type],importance:5,visibility:1};
   if(v!=='default')o.sound=v+'.mp3';
@@ -83,9 +83,12 @@ async function plan(ask){
         if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
-    for(let i=-1;i<3;i++)for(let t=8*60;t<=26*60&&sal().on;t+=every){
+    /* من امتى لامتى: لو «لحد» قبل «من» يبقى بيعدي نص الليل */
+    const mins=v=>{const[h,m]=v.split(':').map(Number);return h*60+m},from=mins(sal().from),till=mins(sal().to),to=till>from?till:till+1440;
+    let count=0; /* الأندرويد بيقبل 500 منبه بس */
+    for(let i=-1;i<3&&sal().on;i++)for(let t=from,k=0;t<=to&&count<400;t+=every,k++){
       const at=new Date();at.setDate(at.getDate()+i);at.setHours(Math.floor(t/60),t%60,0,0);
-      if(at>new Date()&&!adhans.some(a=>at-a>=-10*60000&&at-a<=30*60000))list.push({id:10000+(i+1)*2000+t,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:sCh,schedule:{at,allowWhileIdle:true}});
+      if(at>new Date()&&!adhans.some(a=>at-a>=-10*60000&&at-a<=30*60000)){count++;list.push({id:10000+(i+1)*2000+k,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:sCh,schedule:{at,allowWhileIdle:true}})}
     }
     const old=(await L.getPending()).notifications;
     const mine=old.filter(n=>n.id<900000);
@@ -165,6 +168,8 @@ set.innerHTML='<summary>🔊 التذكيرات</summary>'
 +'<button type="button" id="pickTone">🎵 اختار نغمة من الموبايل</button>'
 +'<label class="row">تذكير الصلاة على النبي <input type="checkbox" id="salOn"'+(sal().on?' checked':'')+'></label>'
 +'<label class="row">كل <select id="salEvery">'+opt([[10,'10 دقايق'],[15,'ربع ساعة'],[30,'نص ساعة'],[60,'ساعة'],[120,'ساعتين']],sal().every)+'</select></label>'
++'<label class="row">من الساعة <input type="time" id="salFrom" value="'+sal().from+'"></label>'
++'<label class="row">لحد الساعة <input type="time" id="salTo" value="'+sal().to+'"></label>'
 +'<label class="row">تذكير ورد القرآن <input type="checkbox" id="wardOn"'+(ward().on?' checked':'')+'></label>'
 +'<label class="row">ميعاده <input type="time" id="wardTime" value="'+ward().time+'"></label>'
 +[['m','الصباح'],['e','المساء']].map(([k,n])=>'<label class="row">تذكير أذكار '+n+' <input type="checkbox" id="zk_'+k+'"'+(zk()[k]?' checked':'')+'></label><label class="row">ميعاده <input type="time" id="zk_'+k+'t" value="'+zk()[k+'t']+'"></label>').join('');
@@ -175,7 +180,7 @@ set.addEventListener('change',async e=>{
   const t=e.target;
   if(t.id==='which')return;
   if(t.id.startsWith('zk_'))put('azkar',{m:set.querySelector('#zk_m').checked,mt:set.querySelector('#zk_mt').value||'07:00',e:set.querySelector('#zk_e').checked,et:set.querySelector('#zk_et').value||'17:00'});
-  else if(t.id.startsWith('sal'))put('salawat',{on:set.querySelector('#salOn').checked,every:+set.querySelector('#salEvery').value});
+  else if(t.id.startsWith('sal'))put('salawat',{on:set.querySelector('#salOn').checked,every:+set.querySelector('#salEvery').value,from:set.querySelector('#salFrom').value||'08:00',to:set.querySelector('#salTo').value||'02:00'});
   else put('ward',{on:set.querySelector('#wardOn').checked,time:set.querySelector('#wardTime').value||'21:00'});
   done='';otherKey='';
   if(key())plan(false);else alert('اتحفظ. اختار مدينتك من مواقيت الصلاة عشان الأذان والتذكير يتظبطوا.');

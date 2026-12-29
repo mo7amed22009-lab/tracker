@@ -76,11 +76,6 @@ function heat(){grid.textContent='';const t=today(),m=dkey(Math.max(0,Math.min(t
   if(p>0){c.style.background=`rgba(22,128,95,${.2+.8*Math.min(1,p)})`;if(p>.45)c.style.color='#fff'}if(i==t)c.style.border='2px solid #f0c85a';c.title=Math.round(p*100)+'%';grid.append(c)})}
 heat();addEventListener('hashchange',heat);document.addEventListener('click',()=>setTimeout(heat,100));
 
-/* جديد في التطبيق */
-const VER='3',NEWS=['عدّاد للامتحانات ومشاركة ملخص الأسبوع كصورة','اختبار عشوائي على أسئلتك المصورة','حساب بالإيميل، وبياناتك وصورك وأصواتك بترجعلك على أي موبايل','وقت الإقامة، وتعديل مواقيت الصلاة','أذان من عندك لكل صلاة، وخلفيات لشاشة الأذان','القرآن والأحاديث صفحات زي الكتاب'];
-const news=el('details');news.id='news';news.append(el('summary','🆕 جديد في التطبيق'));NEWS.forEach(n=>news.append(el('div','• '+n,'z')));q('setpage').append(news);
-if(ld('sb-news')!=VER){const b=btn('🆕 في حاجات جديدة في التطبيق، دوس وشوفها',()=>{st('sb-news',VER);b.hidden=true;news.open=true;location.hash='settings'});b.style.width='100%';onHome(b)}
-
 /* إشعار طاير لتحميل التطبيق: على الصفحة الرئيسية في الموقع بس، مش جوه التطبيق */
 const APPVER='1'; /* غيّر الرقم لو عايز الإشعار يظهر تاني للي قفلوه */
 const inApp=window.Capacitor?.isNativePlatform?.()||matchMedia('(display-mode: standalone)').matches;
