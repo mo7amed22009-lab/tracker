@@ -1,0 +1,55 @@
+(()=>{
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},btn=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b};
+const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const main=document.querySelector('main'),q=id=>document.getElementById(id),ar=n=>(+n).toLocaleString('ar-EG');
+const home=[];const onHome=x=>{home.push(x);main.append(x);return x};
+
+/* عدّاد الامتحانات */
+const count=el('div',null,'z');onHome(count);
+function countdown(){const t=today(),list=(S.ex||[]).map(x=>({n:x.n,left:Math.round((Date.parse(x.d)-(start+t*DAY))/DAY)})).filter(x=>x.left>=0).sort((a,b)=>a.left-b.left).slice(0,3);
+ count.textContent='';count.hidden=!list.length;count.append(el('b','⏳ امتحاناتك الجاية'));
+ list.forEach(x=>count.append(el('div',x.left==0?'النهارده '+x.n+'، بالتوفيق 🤲':x.left==1?'بكرة '+x.n:'باقي '+ar(x.left)+(x.left<=10?' أيام':' يوم')+' على '+x.n)))}
+
+/* ملخص الأسبوع كصورة */
+const PR=[1,4,5,7,8];
+function week(){const t=Math.min(D.length-1,Math.max(0,today()));let prayers=0,hrs=0,pages=0,days=0;for(let i=Math.max(0,t-6);i<=t;i++){const e=get(i);days++;prayers+=PR.filter(j=>e.c[j]==1).length;hrs+=hours(e);pages+=+e.n[0]||0}
+ return{prayers,total:days*5,hrs:Math.round(hrs*10)/10,pages}}
+function picture(){const w=week(),c=el('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
+ const bg=g.createLinearGradient(0,0,0,1350);bg.addColorStop(0,'#16805f');bg.addColorStop(1,'#042622');g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+ g.direction='rtl';g.textAlign='center';g.fillStyle='#f0c85a';g.font='bold 72px sans-serif';g.fillText('ملخص أسبوعي',540,160);
+ g.fillStyle='#fff';g.font='44px sans-serif';g.fillText((ld('name')||'')+' • '+new Date().toLocaleDateString('ar-EG'),540,240);
+ [['🕌 الصلوات',ar(w.prayers)+' من '+ar(w.total)],['📚 ساعات المذاكرة',ar(w.hrs)],['📖 صفحات القرآن',ar(w.pages)]].forEach(([a,b],i)=>{const y=330+i*290;
+  g.fillStyle='#ffffff1c';g.fillRect(90,y,900,240);g.fillStyle='#fdf6e4';g.font='46px sans-serif';g.fillText(a,540,y+80);g.font='bold 90px sans-serif';g.fillText(b,540,y+190)});
+ g.fillStyle='#f0c85a';g.font='40px sans-serif';g.fillText('تطبيق متابعة',540,1280);return c}
+async function share(msg){const c=picture(),C=window.Capacitor,P=C?.Plugins||{},name='week-summary.png';
+ try{if(C?.isNativePlatform?.()&&P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:name,data:c.toDataURL('image/png').split(',')[1],directory:'CACHE'});await P.Share.share({files:[r.uri]});return}
+  const blob=await new Promise(o=>c.toBlob(o,'image/png')),file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name=='AbortError')return}}
+  const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();msg.textContent='الصورة اتحفظت في التنزيلات.'}
+ catch(e){if(!/cancel|abort/i.test(e.name+e.message))msg.textContent='مقدرتش أشارك الصورة.'}}
+const wk=el('div',null,'z'),wm=el('small'),wb=btn('📤 شارك ملخص الأسبوع كصورة',()=>share(wm));wb.style.width='100%';wk.append(wb,wm);onHome(wk);
+
+/* اختبار على الأسئلة المصورة */
+if(window.photoBox){const area=el('div');let last=null,url=[];
+ const stats=()=>{try{return JSON.parse(ld('quiz'))||{}}catch(e){return{}}};
+ const img=b=>{const i=el('img'),u=URL.createObjectURL(b);url.push(u);i.src=u;i.style.cssText='width:100%;border-radius:10px;margin-top:6px';return i};
+ async function next(){url.splice(0).forEach(u=>URL.revokeObjectURL(u));area.textContent='';
+  const keys=await window.mineDB('readonly',o=>o.getAllKeys(IDBKeyRange.bound('qp-','qp-~')));
+  if(!keys.length){area.append(el('small','صوّر سؤال واحفظه الأول.'));return}
+  const s=stats(),pool=keys.length>1?keys.filter(k=>k!=last):keys,weight=k=>s[k]?.w??3;
+  let r=Math.random()*pool.reduce((a,k)=>a+weight(k),0),key=pool.find(k=>(r-=weight(k))<0)||pool[0];last=key;
+  const v=await window.mineDB('readonly',o=>o.get(key));area.append(el('b',v.t||'سؤال'),img(v.q));
+  const mark=ok=>{const s=stats(),w=s[key]?.w??3;s[key]={w:ok?Math.max(1,w-2):Math.min(12,w+4)};st('quiz',JSON.stringify(s));window.syncNow?.();next()};
+  const after=el('div');after.hidden=true;if(v.a)after.append(img(v.a));after.append(btn('✅ عرفته',()=>mark(true)),btn('❌ معرفتوش',()=>mark(false)));
+  const show=btn(v.a?'👁 ورّيني الإجابة':'جاوبت؟ قيّم نفسك',()=>{after.hidden=false;show.hidden=true});
+  area.append(show,after,btn('✖ خروج من الاختبار',()=>area.textContent=''))}
+ const go=btn('🎯 اختبرني في أسئلتي',()=>next().catch(()=>{}));go.style.width='100%';window.photoBox.append(go,area)}
+
+/* جديد في التطبيق */
+const VER='3',NEWS=['عدّاد للامتحانات ومشاركة ملخص الأسبوع كصورة','اختبار عشوائي على أسئلتك المصورة','حساب بالإيميل، وبياناتك وصورك وأصواتك بترجعلك على أي موبايل','وقت الإقامة، وتعديل مواقيت الصلاة','أذان من عندك لكل صلاة، وخلفيات لشاشة الأذان','القرآن والأحاديث صفحات زي الكتاب'];
+const news=el('details');news.id='news';news.append(el('summary','🆕 جديد في التطبيق'));NEWS.forEach(n=>news.append(el('div','• '+n,'z')));q('setpage').append(news);
+if(ld('sb-news')!=VER){const b=btn('🆕 في حاجات جديدة في التطبيق، دوس وشوفها',()=>{st('sb-news',VER);b.hidden=true;news.open=true;location.hash='settings'});b.style.width='100%';onHome(b)}
+
+function show(){const h=!location.hash.slice(1);home.forEach(x=>x.classList.toggle('nostudy',!h));if(h)countdown()}
+addEventListener('hashchange',show);show();setInterval(()=>{if(!location.hash.slice(1))countdown()},5000);
+})();

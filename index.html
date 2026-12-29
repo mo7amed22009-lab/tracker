@@ -294,7 +294,7 @@ q('off').onclick=async()=>{const m=q('offmsg'),btn=q('off');if(!window.caches){m
 btn.disabled=true;let n=0;try{const c=await caches.open('tracker-offline-v1');
 const data=async u=>{const hit=await c.match(u);if(hit)return(await hit.json()).data;for(let t=0;;t++){try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);await c.put(u,r.clone());return(await r.json()).data}catch(e){if(t==3)throw e;await new Promise(z=>setTimeout(z,3000*(t+1)))}}};
 await data(API);for(n=1;n<=114;n++){m.textContent=`بيحمّل سورة ${n} من 114...`;await data(API+'/'+n+'/quran-uthmani')}
-for(const u of ['./','index.html','native.js','mod.js','account.js','cities.json','manifest.json'])try{await c.add(u)}catch(e){}
+for(const u of ['./','index.html','native.js','mod.js','account.js','extras.js','cities.json','manifest.json'])try{await c.add(u)}catch(e){}
 try{for(const l of document.querySelectorAll('link[href*="fonts.googleapis"]')){const r=await fetch(l.href),t=await r.clone().text();await c.put(l.href,r);for(const x of t.matchAll(/url\((https:[^)]+)\)/g))await c.add(x[1])}}catch(e){}
 m.textContent='تمام، المصحف كله اتحفظ على الموبايل ✅'}catch(e){m.textContent=`التحميل وقف عند سورة ${n} (${e.message||e.name}). دوس تاني وهيكمل من مكانه.`}btn.disabled=false};
 
@@ -527,7 +527,6 @@ const remind=()=>{const t=today(),L=[],x=D[t+1];
 if(x&&!x[1].includes('لا صيام')&&(x[1].includes('صيام')||x[0].includes('رمضان')))L.push('🌙 بكرة صيام، متنساش السحور');
 if(new Date(start+t*DAY).getUTCDay()==5)L.push('🕌 النهارده الجمعة: سورة الكهف والصلاة على النبي');
 if(window.ptimes){const d=new Date(),now=d.getHours()*60+d.getMinutes();const p=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].map(([k,n])=>{const[h,m]=ptimes[k].split(':');return[n,h*60+parseInt(m)-now]}).find(a=>a[1]>0);if(p)L.push(`⏳ فاضل ${p[1]>=60?Math.floor(p[1]/60)+' ساعة و':''}${p[1]%60} دقيقة على ${p[0]}`)}
-if(Object.keys(S.d).length&&Date.now()-(+ld('lastbk')||0)>12096e5)L.push('💾 خد نسخة احتياطية من بياناتك');
 msg.textContent='';L.forEach(v=>msg.append(el('div',v,'z')))};
 q('exp').parentElement.addEventListener('click',e=>{if(e.target.id=='exp'||e.target.textContent.startsWith('⬇')){st('lastbk',Date.now());remind()}});
 // صحتي وأعمالي
@@ -753,4 +752,5 @@ addEventListener('hashchange',()=>{if(location.hash=='#hadith')home()});home()})
 <script src="native.js"></script>
 <script src="mod.js"></script>
 <script src="account.js"></script>
+<script src="extras.js"></script>
 </body></html>

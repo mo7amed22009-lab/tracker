@@ -1,6 +1,6 @@
 (()=>{
 const URL_='https://xnocuvyyckouflpevuvu.supabase.co',KEY='sb_publishable_jjyykrRmWx5fhDlEYpb8vg_arsXmgb1';
-const MUST=false; /* خليها true عشان محدش يستخدم التطبيق من غير حساب */
+const MUST=true; /* خليها false لو عايز التسجيل يبقى اختياري */
 const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const jl=(k,d)=>{try{return JSON.parse(ld(k))??d}catch(e){return d}};
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},btn=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b};
@@ -30,7 +30,7 @@ const hasWork=async()=>{if(ld('name')||ld('lessons')||ld('mark'))return true;if(
  return keys().some(k=>{const v=jl(k,null);return v&&v.d&&Object.keys(v.d).length>0})};
 
 /* الصور */
-const MAX=1048576;
+const MAX=1048576,SMAX=5*MAX; /* صور 1 ميجا، أصوات 5 ميجا */
 const tooBig=e=>e.status==413||/maximum allowed size/i.test(e.message);
 const obj=(key,p)=>'photos/'+ses.uid+'/'+key+'-'+p+'.jpg';
 async function syncPhotos(remote){
@@ -67,7 +67,7 @@ async function syncSounds(remote,kv){
   const have=f&&f.v==want;
   if(old[x]?.v==want){out[x]=old[x];
    if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await putRec(x,{name:old[x].name,blob,v:want});st(custKey(x),want);changed=true}}
-  else if(have&&f.blob.size>MAX){skipped=true;if(old[x])out[x]=old[x]}
+  else if(have&&f.blob.size>SMAX){skipped=true;if(old[x])out[x]=old[x]}
   else if(have){try{await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'audio/mpeg','x-upsert':'true'}});out[x]={v:want,name:f.name}}
     catch(e){if(!tooBig(e))throw e;skipped=true;if(old[x])out[x]=old[x]}}
   else if(old[x])out[x]=old[x]}
@@ -99,7 +99,7 @@ async function run(choice){
    body:{user_id:ses.uid,data:{kv,...ph,bg,snd},updated_at:new Date().toISOString()}});at=out[0].updated_at}
  st('sb-uid',ses.uid);st('sb-at',at);st('sb-hash',hash(kv));st('sb-ok',String(Date.now()));conflict=null;
  if(reload){location.reload();return true}
- draw(skipped?'الملف كبير: في صورة أو صوت أكبر من 1 ميجا ومترفعش.':'');return true}
+ draw(skipped?'الملف كبير: في صورة أكبر من 1 ميجا أو صوت أكبر من 5 ميجا ومترفعش.':'');return true}
 const sync=choice=>{if(busy)return busy.then(()=>sync(choice));busy=run(choice).catch(e=>{if(ses)draw('المزامنة ماتمتش. اتأكد من النت وجرب تاني. ('+e.message+')');return false}).finally(()=>busy=null);return busy};
 window.syncNow=()=>{if(ses&&!conflict)sync()};
 
@@ -109,7 +109,8 @@ let mode='login',mail='',pass='';
 const input=(type,ph,val,ac)=>{const i=el('input');i.type=type;i.placeholder=ph;i.value=val||'';i.autocomplete=ac;i.style.cssText='width:100%!important;margin:4px 0';return i};
 const explain=e=>{const m=e.message||'';if(e.status==429||/rate limit/i.test(m))return'طلبات كتير. استنى شوية وجرب تاني.';if(/Invalid login/i.test(m))return'الإيميل أو الباسوورد غلط.';if(/not confirmed/i.test(m))return'الإيميل لسه متأكدش.';if(/expired|invalid/i.test(m)&&/token|otp/i.test(m))return'الكود غلط أو انتهى.';if(/password/i.test(m))return'الباسوورد ضعيف أو زي القديم. اكتب 6 حروف أو أكتر.';if(e instanceof TypeError)return'مفيش اتصال بالنت.';return'حصلت مشكلة: '+m};
 function draw(note){
- box.textContent='';box.append(el('b','👤 حسابي (نسخة 2)'));const msg=el('small',note||'');msg.style.display='block';
+ box.textContent='';box.append(el('b','👤 حسابي (نسخة 4)'));
+ if(!ses&&MUST)box.append(el('div','اعمل حساب أو ادخل بحسابك. بياناتك وصورك وأصواتك بتتحفظ على السيرفر عشان ترجعلك على أي موبايل.'));const msg=el('small',note||'');msg.style.display='block';
  const go=(b,f)=>async()=>{b.disabled=true;msg.textContent='لحظة...';try{await f()}catch(e){msg.textContent=explain(e)}b.disabled=false};
  const add=(label,f)=>{const b=btn(label);b.onclick=go(b,f);b.style.cssText='width:100%;margin-top:6px';box.append(b);return b};
  const link=(label,m)=>add(label,async()=>{mode=m;draw('')});
@@ -150,7 +151,7 @@ function draw(note){
 
 /* إجبار الدخول (لو MUST) */
 function gate(){if(!MUST)return;const locked=!ses;const main=document.querySelector('main');
- if(locked){if(box.parentElement!==document.body){box.style.cssText='position:fixed;inset:0;z-index:40;overflow:auto;padding:40px 20px;background:var(--bg,#e6e8e2)';document.body.append(box)}main.inert=true}
+ if(locked){if(box.parentElement!==document.body){box.style.cssText='position:fixed;inset:0;margin:0;z-index:45;overflow:auto;padding:40px 20px;background:var(--bg,#e6e8e2)';document.body.append(box)}main.inert=true}
  else if(box.parentElement===document.body){box.style.cssText='';document.getElementById('setpage').prepend(box);main.inert=false}}
 
 draw('');
