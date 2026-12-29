@@ -613,7 +613,7 @@ const sel=el('select'),lab=el('label','القسم اللي يظهر الأول '
 const ph=q('checks').previousElementSibling;if(sel.value&&q(sel.value))ph.before(q(sel.value));sel.onchange=()=>{st('first',sel.value);location.reload()};
 // تثبيت التطبيق
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});const im=el('small');
-if(!window.Capacitor?.isNativePlatform?.())bb.append(btn('📲 ثبّت التطبيق على الموبايل',()=>{if(ev){ev.prompt();ev=null}else im.textContent='من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».'}),im);
+if(!window.Capacitor?.isNativePlatform?.())bb.append(btn('📲 ثبّت التطبيق على الموبايل',()=>{if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){im.textContent='من زرار المشاركة اختار «إضافة إلى الشاشة الرئيسية».';return}const l=el('a');l.href='tracker.apk';l.download='tracker.apk';document.body.append(l);l.click();l.remove();im.textContent='بعد ما التحميل يخلص افتح ملف tracker.apk عشان تثبّته.'}),im);
 // شهادة الشهر
 const cert=el('div',null,'z');cert.hidden=true;cert.style.textAlign='center';
 q('sumbox').append(btn('🏆 شهادة الشهر',()=>{const m=iso(Math.max(0,Math.min(today(),D.length-1))).slice(0,7),ids=D.map((_,i)=>i).filter(i=>iso(i).startsWith(m)&&i<=today());
