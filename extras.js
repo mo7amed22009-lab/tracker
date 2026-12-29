@@ -30,7 +30,7 @@ async function share(msg){const c=picture(),C=window.Capacitor,P=C?.Plugins||{},
 const wk=el('div',null,'z'),wm=el('small'),wb=btn('📤 شارك ملخص الأسبوع كصورة',()=>share(wm));wb.style.width='100%';wk.append(wb,wm);onHome(wk);
 
 /* خطة المراجعة للامتحانات */
-const pl=el('details',null,'z'),plist=el('div');onHome(pl);
+const pl=el('div',null,'z'),plist=el('div');
 const plans=()=>{try{return JSON.parse(ld('plan'))||[]}catch(e){return[]}},iso=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const pn=el('input'),pd=el('input'),pc=el('input');pn.placeholder='المادة';pd.type='date';pc.type='number';pc.min=1;pc.placeholder='عدد الدروس';
 function plan(){plist.textContent='';const L=plans();L.forEach((p,i)=>{const left=Math.round((Date.parse(p.d)-Date.parse(iso()))/864e5),today_=p.day==iso()?p.today:0,remain=p.c-p.done,
@@ -39,7 +39,13 @@ function plan(){plist.textContent='';const L=plans();L.forEach((p,i)=>{const lef
   row.append(el('div',p.n+': '+(remain<=0?'خلصت المنهج 🎉':left<0?'الامتحان عدّى':quota<=0?'خلصت ورد النهارده ✅':'النهارده عليك '+ar(quota)+' درس')+' (فاضل '+ar(Math.max(0,remain))+')'));
   if(remain>0)row.append(btn('✅ خلصت درس',()=>change(L=>{const x=L[i];x.today=(x.day==iso()?x.today:0)+1;x.day=iso();x.done++})));
   row.append(btn('🗑 امسح',()=>change(L=>L.splice(i,1))));plist.append(row)})}
-pl.append(el('summary','📅 خطة المراجعة'),plist,pn,pd,pc,btn('ضيف',()=>{const c=Math.floor(+pc.value);if(!pn.value.trim()||!pd.value||!(c>0))return;const L=plans();L.push({n:pn.value.trim(),d:pd.value,c,done:0});st('plan',JSON.stringify(L));pn.value=pc.value='';plan()}));plan();
+pl.append(plist,pn,pd,pc,btn('ضيف',()=>{const c=Math.floor(+pc.value);if(!pn.value.trim()||!pd.value||!(c>0))return;const L=plans();L.push({n:pn.value.trim(),d:pd.value,c,done:0});st('plan',JSON.stringify(L));pn.value=pc.value='';plan()}));plan();
+/* القسم في صفحة المذاكرة بمفتاح زي الباقي */
+const pwrap=el('div'),prow=el('label',null,'row swrow'),psw=el('input'),pbody=el('div');psw.type='checkbox';psw.className='tg';psw.checked=ld('sec-examplan')!='0';pbody.hidden=!psw.checked;
+psw.onchange=()=>{st('sec-examplan',psw.checked?'1':'0');pbody.hidden=!psw.checked};prow.append(el('span','📅 خطة المراجعة'),psw);pbody.append(pl);pwrap.append(prow,pbody);
+/* صفحة المذاكرة بتتبني أول ما تتفتح */
+const place=()=>{const s=q('studyx');if(s&&pwrap.parentElement!==s){s.append(pwrap);plan()}};
+addEventListener('hashchange',place);setTimeout(place);
 
 /* اختبار على الأسئلة المصورة */
 if(window.photoBox){const area=el('div');let last=null,url=[];

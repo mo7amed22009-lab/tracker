@@ -3,7 +3,7 @@
 const box=document.getElementById('ayat'),au=document.getElementById('au');if(!box)return;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const css=document.createElement('style');
-css.textContent='#ayat span[data-r=ok]{background:#22c55e55;border-radius:6px;filter:none!important}#ayat span[data-r=no]{background:#ef444455;border-radius:6px;filter:none!important}#hifz{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:6;text-align:center;padding:8px;background:var(--card,#fff);border-radius:10px}#hifz button{margin:4px;font-size:18px}';
+css.textContent='#ayat span[data-r=ok]{background:#22c55e55;border-radius:6px;filter:none!important}#ayat span[data-r=no]{background:#ef444455;border-radius:6px;filter:none!important}#hifz{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:6;text-align:center;padding:8px;background:var(--card,#fff);border-radius:10px}#ayat span[data-cur]{outline:3px solid #e9b949;border-radius:6px}#hifz button{margin:4px;font-size:18px}';
 document.head.append(css);
 const panel=document.createElement('div');panel.id='hifz';panel.hidden=true;
 const msg=document.createElement('div');
@@ -19,32 +19,68 @@ const BAS=norm('بسم الله الرحمن الرحيم');
 function target(x){let t=norm(clean[x.dataset.a]||x.textContent.replace(/﴿.*?﴾/g,''));
  const n=+document.getElementById('sura')?.value;if(x.dataset.a==1&&n!=1&&n!=9&&t.length>BAS.length&&sim(t.slice(0,BAS.length),BAS)>.7)t=t.slice(BAS.length);return t}
 const rest=()=>[...box.children].filter(x=>!x.dataset.r);
-let rec=null,buf='',fails=0;
-function mark(x,v){x.dataset.r=v;fails=0;buf='';const all=[...box.children],ok=all.filter(y=>y.dataset.r=='ok').length,no=all.filter(y=>y.dataset.r=='no').length;
- x.scrollIntoView({block:'center',behavior:'smooth'});
- if(!rest().length){stop();msg.textContent='خلصت 🎉 صح: '+ok+'، محتاج مراجعة: '+no}
- else msg.textContent=(v=='ok'?'✅ أحسنت':'❌ راجع الآية دي')+' • صح: '+ok+'، نسيت: '+no}
-const good=(said,t)=>t&&said.length>=t.length*.8&&sim(said.slice(-t.length),t)>=.72;
-function check(){const L=rest(),said=norm(buf);if(!L.length)return;
- for(let i=0;i<Math.min(3,L.length);i++){const t=target(L[i]);if(good(said,t)&&(i==0||t.length>8)){L.slice(0,i).forEach(y=>y.dataset.r='no');mark(L[i],'ok');return}}}
-function stop(){const r=rec;rec=null;if(r){r.onend=null;r.onresult=null;r.abort()}mic.textContent='🎤 سمّع'}
-function start(){if(rec){finish();return}if(!rest().length)return;au.pause();loadClean();buf='';let done=0;
- const r=rec=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=false;
- r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){buf+=' '+e.results[i][0].transcript;done++}check()};
- r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed')msg.textContent='لازم تسمح للموقع باستخدام المايك.';else if(e.error=='network')msg.textContent='التسميع محتاج نت.'};
- r.onend=()=>finish();
- try{r.start();mic.textContent='⏹ خلصت';msg.textContent='سامعك... اقرا الآية'}catch(e){rec=null;msg.textContent='المايك مشتغلش.'}}
-function finish(){const heard=buf.trim();stop();buf='';if(!heard)return;const x=rest()[0];if(!x)return;
- if(++fails>=2)mark(x,'no');else msg.textContent='مش مظبوطة، جرّب تاني 🙂'}
-const mic=add('🎤 سمّع',start);if(!SR)mic.hidden=true;
-add('✅ صح',()=>{stop();const x=rest()[0];if(x)mark(x,'ok')});
-add('❌ نسيت',()=>{stop();const x=rest()[0];if(x)mark(x,'no')});
-function reset(){stop();fails=0;buf='';[...box.children].forEach(x=>{delete x.dataset.r;x.removeAttribute('data-sh')});
- msg.textContent=SR?'دوس «سمّع» واقرا الآية':'المتصفح ده مبيسمعش الصوت. استخدم «صح» و«نسيت»، أو افتح الموقع في Chrome.'}
+let rec=null,on2=false,cont=false;
+function nextSura(){const s=document.getElementById('sura');if(!s||s.selectedIndex<0||s.selectedIndex>=s.options.length-1)return false;s.selectedIndex++;s.onchange();return true}
+function status(){const all=[...box.children],ok=all.filter(y=>y.dataset.r=='ok').length,no=all.filter(y=>y.dataset.r=='no').length;
+ all.forEach(x=>x.removeAttribute('data-cur'));const x=rest()[0];
+ if(!x){const was=on2;stop();msg.textContent='خلصت 🎉 صح: '+ok+'، محتاج مراجعة: '+no;if(was){cont=true;if(!nextSura())cont=false}return}
+ if(on2){x.dataset.cur='';if(x.hidden)window.qShow?.(x.dataset.p)}msg.textContent=(on2?'سامعك، كمّل... ':'')+'صح: '+ok+'، نسيت: '+no}
+function mark(x,v){x.dataset.r=v;x.removeAttribute('data-cur');x.scrollIntoView({block:'center',behavior:'smooth'})}
+/* التظليل بيمشي ورا القارئ كلمة كلمة */
+let W=[],L=[],pos=0,hit=[],done=0;
+function build(){L=rest();W=[];L.forEach((x,i)=>{const n=+document.getElementById('sura')?.value;let words=(clean[x.dataset.a]||x.textContent.replace(/﴿.*?﴾/g,'')).split(/\s+/).filter(w=>norm(w));
+  if(x.dataset.a==1&&n!=1&&n!=9&&words.length>4&&sim(norm(words.slice(0,4).join('')),BAS)>.7)words=words.slice(4);
+  words.forEach(w=>W.push({a:i,w:norm(w)}))});pos=0;hit=L.map(()=>0);done=0}
+const same=(h,w)=>h==w||(w.length>2&&sim(h,w)>=.6);
+/* بيجرب يطابق الكلام من آخر مكان ثابت */
+function follow(words,from,h){let p=from;for(let k=0;k<words.length;k++){const w=words[k];
+  for(let j=p;j<Math.min(W.length,p+12);j++){if(!same(w,W[j].w))continue;
+   if(j>p+1&&!(words[k+1]&&W[j+1]&&same(words[k+1],W[j+1].w)))continue;
+   h[W[j].a]++;p=j+1;break}}
+ return p}
+function paintTo(p,h){const upto=p>=W.length?L.length:W[p].a;
+ for(let i=done;i<upto;i++){const total=W.filter(w=>w.a==i).length;mark(L[i],h[i]>=total*.5?'ok':'no')}
+ done=Math.max(done,upto);status()}
+const split=t=>t.split(/\s+/).map(norm).filter(Boolean);
+function hear(e){let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
+  if(e.results[i].isFinal)pos=follow(split(t),pos,hit);else interim+=' '+t}
+ const h=[...hit],p=follow(split(interim),pos,h);paintTo(p,h)}
+function stop(){on2=false;const r=rec;rec=null;if(r){r.onend=null;r.onresult=null;r.abort()}mic.textContent='🎤 ابدأ التسميع';[...box.children].forEach(x=>x.removeAttribute('data-cur'))}
+function listen(){const r=rec=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.onresult=hear;
+ r.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){stop();msg.textContent='لازم تسمح للموقع باستخدام المايك.'}else if(e.error=='network'){stop();msg.textContent='التسميع محتاج نت.'}};
+ /* المتصفح بيقفل المايك مع السكوت، فبنفتحه تاني */
+ r.onend=()=>{if(on2&&rec==r)setTimeout(()=>{if(on2&&rec==r)listen()},250)};
+ try{r.start()}catch(e){stop();msg.textContent='المايك مشتغلش.'}}
+async function start(){if(on2){stop();status();return}if(!rest().length)return;au.pause();sura=0;const wait=loadClean();build();on2=true;mic.textContent='⏹ وقّف';listen();status();
+ await Promise.race([wait,new Promise(o=>setTimeout(o,2500))]);if(on2&&!pos&&!done)build()}
+const manual=v=>{const x=rest()[0];if(!x)return;const was=on2;stop();mark(x,v);if(was&&!rest().length){cont=true;if(!nextSura())cont=false}status();if(was&&rest().length)start();else if(rest()[0]?.hidden)window.qShow?.(rest()[0].dataset.p)};
+const mic=add('🎤 ابدأ التسميع',start);if(!SR)mic.hidden=true;
+add('✅ صح',()=>manual('ok'));
+add('❌ نسيت',()=>manual('no'));
+function reset(){stop();[...box.children].forEach(x=>{delete x.dataset.r;x.removeAttribute('data-sh')});
+ msg.textContent=SR?'دوس «ابدأ التسميع» واقرا على طول من غير ما تقف عند كل آية':'المتصفح ده مبيسمعش الصوت. استخدم «صح» و«نسيت»، أو افتح الموقع في Chrome.'}
 add('🔁 من الأول',reset);
 box.before(panel);
 let on=false;
 new MutationObserver(()=>{const t=box.classList.contains('test');panel.hidden=!t||!box.children.length;if(t!=on){on=t;reset();if(t){au.pause();loadClean()}}}).observe(box,{attributes:true,attributeFilter:['class']});
-new MutationObserver(()=>{panel.hidden=!on||!box.children.length;stop();if(on){reset();loadClean()}}).observe(box,{childList:true});
+new MutationObserver(()=>{panel.hidden=!on||!box.children.length;stop();if(on){reset();loadClean();if(cont&&box.children.length){cont=false;start()}}}).observe(box,{childList:true});
 addEventListener('hashchange',stop);
+})();
+
+/* مفتاح القراية ومفتاح الصوت فوق المصحف، والسورة اللي بعدها لوحدها */
+(()=>{
+const m=document.getElementById('mushaf'),s=document.getElementById('sura'),au=document.getElementById('au');if(!m||!s||!au)return;
+const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const css=document.createElement('style');
+css.textContent='#mushaf.noread #ayat,#mushaf.noread .pager,#mushaf.noread #hifz,#mushaf.noread #gomark,#mushaf.noread #gomark+small,#mushaf.nosound #au,#mushaf.nosound #qari,#mushaf.nosound #amsg{display:none!important}';
+document.head.append(css);
+const sw={};
+function apply(){m.classList.toggle('noread',!sw.read.checked);m.classList.toggle('nosound',!sw.sound.checked);if(!sw.sound.checked)au.pause();st('q-read',sw.read.checked?'1':'0');st('q-sound',sw.sound.checked?'1':'0')}
+for(const[k,name,other]of[['read','📖 القراية','sound'],['sound','🔊 الصوت','read']]){
+ const row=document.createElement('label'),c=document.createElement('input'),t=document.createElement('span');row.className='row swrow';t.textContent=name;c.type='checkbox';c.className='tg';c.checked=ld('q-'+k)!='0';sw[k]=c;
+ c.onchange=()=>{if(!c.checked&&!sw[other].checked)sw[other].checked=true;apply()};row.append(t,c);s.before(row)}
+apply();
+/* آخر السورة في الصوت: كمّل على اللي بعدها */
+au.addEventListener('ended',e=>{const n=document.getElementById('ayat').children.length,last=document.getElementById('qari').value.startsWith('http')||(n&&vs>=n);
+ if(!last||s.selectedIndex>=s.options.length-1)return;e.stopImmediatePropagation();s.selectedIndex++;s.onchange();au.play().catch(()=>{})},true);
 })();
