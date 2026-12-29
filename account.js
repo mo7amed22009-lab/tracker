@@ -44,6 +44,14 @@ async function syncPhotos(remote){
  st('qp-del',JSON.stringify([...del]));if(changed)window.drawPhotos?.();
  return{photos,del:[...del]}}
 
+/* صورة خلفية الأذان: النسخة اللي رقمها في bgv هي المعتمدة */
+async function syncBg(remote){
+ const v=ld('bgv'),path='photos/'+ses.uid+'/background.jpg';if(!v)return remote.bg||null;
+ const f=await window.mineDB('readonly',o=>o.get('photo')),have=f&&(f.v||'1')==v;
+ if(remote.bg!=v){if(!have)return remote.bg||null;await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'image/jpeg','x-upsert':'true'}})}
+ else if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await window.mineDB('readwrite',o=>o.put({blob,v},'photo'));window.loadBg?.()}
+ return v}
+
 /* المزامنة */
 async function run(choice){
  if(!ses)return false;
@@ -58,15 +66,15 @@ async function run(choice){
   else choice='ask'}
  if(choice=='ask'){conflict=true;draw('');return false}
  if(choice=='cloud'){
-  if(foreign||!row){for(const k of await photoKeys())if(!remote.photos?.[k])await window.mineDB('readwrite',o=>o.delete(k));st('qp-del',null)}
+  if(foreign||!row){for(const k of await photoKeys())if(!remote.photos?.[k])await window.mineDB('readwrite',o=>o.delete(k));await window.mineDB('readwrite',o=>o.delete('photo'));st('qp-del',null)}
   const next=remote.kv||{};reload=hash(next)!=hash(kv);apply(next);kv=snap()}
  if(choice=='device')push=true;
  if(foreign&&choice=='device')st('qp-del',null);
- const ph=await syncPhotos(remote);
- const same=JSON.stringify(ph.photos)==JSON.stringify(remote.photos||{})&&JSON.stringify(ph.del)==JSON.stringify(remote.del||[]);
+ const ph=await syncPhotos(remote),bg=await syncBg(remote);
+ const same=JSON.stringify(ph.photos)==JSON.stringify(remote.photos||{})&&JSON.stringify(ph.del)==JSON.stringify(remote.del||[])&&bg==(remote.bg||null);
  let at=row?.updated_at;
  if(push||!same||!row){const out=await api('/rest/v1/user_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},
-   body:{user_id:ses.uid,data:{kv,...ph},updated_at:new Date().toISOString()}});at=out[0].updated_at}
+   body:{user_id:ses.uid,data:{kv,...ph,bg},updated_at:new Date().toISOString()}});at=out[0].updated_at}
  st('sb-uid',ses.uid);st('sb-at',at);st('sb-hash',hash(kv));st('sb-ok',String(Date.now()));conflict=null;
  if(reload){location.reload();return true}
  draw('');return true}
@@ -90,8 +98,8 @@ function draw(note){
   else{const t=+ld('sb-ok');box.append(el('small',t?'آخر مزامنة: '+new Date(t).toLocaleString('ar-EG'):'لسه متمتش مزامنة'));add('🔄 زامن دلوقتي',()=>sync())}
   add('خروج من الحساب',async()=>{if(!await sync()){msg.textContent=conflict?'اختار الأول تحتفظ بأنهي بيانات.':'مقدرتش أرفع آخر بيانات، فمخرجتش عشان متضيعش.';return}
    await call('/auth/v1/logout?scope=local',{method:'POST',token:ses.at}).catch(()=>{});
-   for(const k of await photoKeys())await window.mineDB('readwrite',o=>o.delete(k));apply({});['sb-uid','sb-at','sb-hash','sb-ok','qp-del'].forEach(k=>st(k,null));setSes(null);location.reload()});
-  box.append(el('small','ملفات الأذان والإقامة وصورة الخلفية بتفضل على الموبايل ومش بتترفع.'))}
+   for(const k of [...await photoKeys(),'photo'])await window.mineDB('readwrite',o=>o.delete(k));apply({});['sb-uid','sb-at','sb-hash','sb-ok','qp-del'].forEach(k=>st(k,null));setSes(null);location.reload()});
+  box.append(el('small','ملفات صوت الأذان والإقامة بتفضل على الموبايل ومش بتترفع.'))}
  else{
   const em=input('email','الإيميل',mail,'email'),pw=input('password',mode=='newpass'?'الباسوورد الجديد':'الباسوورد (6 حروف أو أكتر)',mode=='newpass'?'':pass,mode=='login'?'current-password':'new-password');
   const code=input('text','الكود اللي وصلك (6 أرقام)','','one-time-code');code.inputMode='numeric';code.maxLength=8;

@@ -96,11 +96,12 @@ const ov=q('adov');let photo='';
 const paintBg=()=>{const v=ld('adbg')||'';ov.style.background=v=='photo'&&photo?`linear-gradient(#0007,#0007),url("${photo}") center/cover`:(BG.find(x=>x[0]==v)||BG[0])[2];ov.style.textShadow='0 1px 6px #000';prevw.style.background=ov.style.background};
 const bs=el('select'),prevw=el('div');prevw.style.cssText='height:200px;width:110px;margin:8px auto;border-radius:12px';
 BG.forEach(x=>bs.add(new Option(x[1],x[0])));bs.add(new Option('صورة من الموبايل','photo'));bs.value=ld('adbg')||'';
-const bi=picker('image/*',async f=>{try{await tx('readwrite',s=>s.put({blob:f},'photo'));photo=URL.createObjectURL(f);st('adbg','photo');bs.value='photo';paintBg()}catch(e){alert('مقدرتش أحفظ الصورة.')}});
+const bi=picker('image/*',async f=>{try{const v=String(Date.now());await tx('readwrite',s=>s.put({blob:f,v},'photo'));photo=URL.createObjectURL(f);st('bgv',v);st('adbg','photo');bs.value='photo';paintBg();window.syncNow?.()}catch(e){alert('مقدرتش أحفظ الصورة.')}});
 bs.onchange=()=>{if(bs.value=='photo'&&!photo){bi.click();return}st('adbg',bs.value);paintBg()};
 const bl=el('label','خلفية شاشة الأذان ','row');bl.append(bs);
 const look=el('div',null,'z');look.append(el('b','🖼 الخلفيات'),bl,btn('اختار صورة من الموبايل',()=>bi.click()),bi,prevw,pl);
-paintBg();tx('readonly',s=>s.get('photo')).then(f=>{if(f){photo=URL.createObjectURL(f.blob);paintBg()}}).catch(()=>{});
+window.loadBg=()=>tx('readonly',s=>s.get('photo')).then(f=>{photo=f?URL.createObjectURL(f.blob):'';if(f&&!ld('bgv'))st('bgv',f.v||'1');bs.value=ld('adbg')||'';paintBg()}).catch(()=>{});
+paintBg();window.loadBg();
 
 /* الإعدادات: الخلفيات + التذكيرات + النسخة الاحتياطية */
 const setp=q('setpage'),rem=[...document.querySelectorAll('details')].find(d=>d.firstElementChild.textContent.includes('التذكيرات')),bk=q('bk');
