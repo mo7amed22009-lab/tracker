@@ -85,3 +85,5 @@ if(!inApp&&ld('sb-appbar')!=APPVER){
 function show(){const h=!location.hash.slice(1);home.forEach(x=>x.classList.toggle('nostudy',!h));if(h)countdown()}
 addEventListener('hashchange',show);show();setInterval(()=>{if(!location.hash.slice(1))countdown()},5000);
 })();
+/* ملف الشكل */
+document.head.append(Object.assign(document.createElement('script'),{src:'ui.js'}));
