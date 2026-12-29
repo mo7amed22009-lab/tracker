@@ -235,7 +235,8 @@ const timed=(Array.isArray(T)?T:T.reads||[]).filter(t=>t.folder_url).map(t=>({n:
 const have=new Set(timed.map(t=>norm(t.u)));
 for(const[label,L]of[['قراء بتظليل الآيات',timed],['قراء من غير تظليل',all.filter(x=>!have.has(norm(x.u)))]]){if(!L.length)continue;const g=document.createElement('optgroup');g.label=label;
 L.sort((a,b)=>a.n.localeCompare(b.n,'ar')).forEach(q=>{const o=new Option(q.n,q.u.startsWith('//')?'https:'+q.u:q.u);if(q.id)o.dataset.read=q.id;g.append(o)});$('qari').append(g)}
-const v=load('qari');if(v&&v.startsWith('http')){$('qari').value=v;if($('au').paused)cue(vs)}}).catch(()=>{});
+let v=load('qari');if(timed.length){R.forEach(q=>[...$('qari').options].find(o=>o.value==q[0])?.remove());if(!v?.startsWith('http')){const O=[...$('qari').querySelectorAll('option[data-read]')];v=(O.find(o=>o.text.includes('العفاسي'))||O[0])?.value}}
+if(v&&v.startsWith('http')){$('qari').value=v;if($('au').paused)cue(vs)}}).catch(()=>{});
 let tim={k:'',a:[],p:Promise.resolve()};
 function timing(){const id=$('qari').selectedOptions[0]?.dataset.read,k=id?id+':'+want:'';if(tim.k==k)return tim;const t=tim={k,a:[],p:Promise.resolve()};
 if(k)t.p=fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${want}&read=${id}`).then(r=>r.json()).then(r=>{t.a=Array.isArray(r)?r:r.ayat_timing||r.result?.ayat_timing||[]}).catch(()=>{t.k=''});return t}
@@ -788,4 +789,5 @@ document.addEventListener('click', function(e) {
   }
 });
 </script>
+<script src="hifz.js"></script>
 </body></html>

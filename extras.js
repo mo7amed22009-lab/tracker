@@ -20,7 +20,7 @@ function picture(){const w=week(),c=el('canvas');c.width=1080;c.height=1350;cons
  g.fillStyle='#fff';g.font='44px sans-serif';g.fillText((ld('name')||'')+' • '+new Date().toLocaleDateString('ar-EG'),540,240);
  [['🕌 الصلوات',ar(w.prayers)+' من '+ar(w.total)],['📚 ساعات المذاكرة',ar(w.hrs)],['📖 صفحات القرآن',ar(w.pages)]].forEach(([a,b],i)=>{const y=330+i*290;
   g.fillStyle='#ffffff1c';g.fillRect(90,y,900,240);g.fillStyle='#fdf6e4';g.font='46px sans-serif';g.fillText(a,540,y+80);g.font='bold 90px sans-serif';g.fillText(b,540,y+190)});
- g.fillStyle='#f0c85a';g.font='40px sans-serif';g.fillText('تطبيق متابعة',540,1280);return c}
+ g.fillStyle='#f0c85a';g.font='40px sans-serif';g.fillText('تطبيق متابعة',540,1260);g.font='32px sans-serif';g.direction='ltr';g.fillText('mo7amed22009-lab.github.io/tracker',540,1315);return c}
 async function share(msg){const c=picture(),C=window.Capacitor,P=C?.Plugins||{},name='week-summary.png';
  try{if(C?.isNativePlatform?.()&&P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:name,data:c.toDataURL('image/png').split(',')[1],directory:'CACHE'});await P.Share.share({files:[r.uri]});return}
   const blob=await new Promise(o=>c.toBlob(o,'image/png')),file=new File([blob],name,{type:'image/png'});
@@ -28,6 +28,18 @@ async function share(msg){const c=picture(),C=window.Capacitor,P=C?.Plugins||{},
   const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();msg.textContent='الصورة اتحفظت في التنزيلات.'}
  catch(e){if(!/cancel|abort/i.test(e.name+e.message))msg.textContent='مقدرتش أشارك الصورة.'}}
 const wk=el('div',null,'z'),wm=el('small'),wb=btn('📤 شارك ملخص الأسبوع كصورة',()=>share(wm));wb.style.width='100%';wk.append(wb,wm);onHome(wk);
+
+/* خطة المراجعة للامتحانات */
+const pl=el('details',null,'z'),plist=el('div');onHome(pl);
+const plans=()=>{try{return JSON.parse(ld('plan'))||[]}catch(e){return[]}},iso=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const pn=el('input'),pd=el('input'),pc=el('input');pn.placeholder='المادة';pd.type='date';pc.type='number';pc.min=1;pc.placeholder='عدد الدروس';
+function plan(){plist.textContent='';const L=plans();L.forEach((p,i)=>{const left=Math.round((Date.parse(p.d)-Date.parse(iso()))/864e5),today_=p.day==iso()?p.today:0,remain=p.c-p.done,
+  quota=Math.ceil((remain+today_)/Math.max(1,left))-today_,row=el('div');
+  const change=f=>{const L=plans();f(L);st('plan',JSON.stringify(L));plan()};
+  row.append(el('div',p.n+': '+(remain<=0?'خلصت المنهج 🎉':left<0?'الامتحان عدّى':quota<=0?'خلصت ورد النهارده ✅':'النهارده عليك '+ar(quota)+' درس')+' (فاضل '+ar(Math.max(0,remain))+')'));
+  if(remain>0)row.append(btn('✅ خلصت درس',()=>change(L=>{const x=L[i];x.today=(x.day==iso()?x.today:0)+1;x.day=iso();x.done++})));
+  row.append(btn('🗑 امسح',()=>change(L=>L.splice(i,1))));plist.append(row)})}
+pl.append(el('summary','📅 خطة المراجعة'),plist,pn,pd,pc,btn('ضيف',()=>{const c=Math.floor(+pc.value);if(!pn.value.trim()||!pd.value||!(c>0))return;const L=plans();L.push({n:pn.value.trim(),d:pd.value,c,done:0});st('plan',JSON.stringify(L));pn.value=pc.value='';plan()}));plan();
 
 /* اختبار على الأسئلة المصورة */
 if(window.photoBox){const area=el('div');let last=null,url=[];
