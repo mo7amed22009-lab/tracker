@@ -39,6 +39,7 @@ const db=new Promise((ok,no)=>{const r=indexedDB.open('mine',1);r.onupgradeneede
 const tx=async(mode,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('f',mode),r=f(t.objectStore('f'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
 const picker=(accept,done)=>{const i=el('input');i.type='file';i.accept=accept;i.hidden=true;i.onchange=()=>{if(i.files[0])done(i.files[0]);i.value=''};return i};
 
+window.mineDB=tx;
 /* أذاني لكل صلاة */
 window.myAdhan={};
 const PR=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
@@ -145,10 +146,10 @@ if(qsec){const box=el('div',null,'z'),name=el('input'),msg=el('small'),list=el('
   urls.splice(0).forEach(u=>URL.revokeObjectURL(u));list.textContent='';
   keys.map((k,i)=>[k,items[i]]).reverse().forEach(([k,v])=>{const d=el('div',null,'z');d.append(el('b',v.t||'سؤال'),img(v.q));
    if(v.a){const ans=img(v.a);ans.hidden=true;const b=btn('👁 ورّيني الإجابة',()=>{ans.hidden=!ans.hidden;b.textContent=ans.hidden?'👁 ورّيني الإجابة':'🙈 خبّي الإجابة'});d.append(b,ans)}
-   let sure=false;const del=btn('🗑 امسح',async()=>{if(!sure){sure=true;del.textContent='دوس تاني للمسح';setTimeout(()=>{sure=false;del.textContent='🗑 امسح'},3000);return}await tx('readwrite',o=>o.delete(k));draw()});d.append(del);list.append(d)})};
+   let sure=false;const del=btn('🗑 امسح',async()=>{if(!sure){sure=true;del.textContent='دوس تاني للمسح';setTimeout(()=>{sure=false;del.textContent='🗑 امسح'},3000);return}await tx('readwrite',o=>o.delete(k));try{const x=JSON.parse(localStorage.getItem('qp-del'))||[];x.push(k);localStorage.setItem('qp-del',JSON.stringify(x))}catch(e){}draw();window.syncNow?.()});d.append(del);list.append(d)})};
  const save=btn('💾 احفظ السؤال',async()=>{if(!qImg){msg.textContent='صوّر السؤال الأول.';return}save.disabled=true;
-  try{await tx('readwrite',o=>o.put({t:name.value.trim(),q:qImg,a:aImg},'qp-'+Date.now()));qImg=aImg=null;name.value='';sq.state.textContent=sa.state.textContent='';msg.textContent='اتحفظ ✅';await draw()}catch(e){msg.textContent='مقدرتش أحفظ. ممكن المساحة مليانة.'}save.disabled=false});
- box.append(el('b','📷 أسئلة بالصور'),name,sq.r,sa.r,save,msg,list);qsec.append(box);draw().catch(()=>{})}
+  try{await tx('readwrite',o=>o.put({t:name.value.trim(),q:qImg,a:aImg},'qp-'+Date.now()));qImg=aImg=null;name.value='';sq.state.textContent=sa.state.textContent='';msg.textContent='اتحفظ ✅';await draw();window.syncNow?.()}catch(e){msg.textContent='مقدرتش أحفظ. ممكن المساحة مليانة.'}save.disabled=false});
+ box.append(el('b','📷 أسئلة بالصور'),name,sq.r,sa.r,save,msg,list);qsec.append(box);window.drawPhotos=draw;draw().catch(()=>{})}
 
 function arrange(){
  const v=location.hash.slice(1);
