@@ -132,6 +132,24 @@ const groups=[['alarm','⏰ منبه الدروس',[alarm]],['study','📚 ال�
 const tidy=()=>groups.forEach(g=>g.wrap.hidden=g.items.every(x=>x.hidden));
 setInterval(tidy,1000);
 extra.forEach(x=>x.open=true);
+/* أسئلة بالصور */
+const qsec=extra.find(x=>x.firstElementChild.textContent.includes('أسئلتي'));
+if(qsec){const box=el('div',null,'z'),name=el('input'),msg=el('small'),list=el('div');name.placeholder='عنوان (مثلاً: فيزياء - الفصل الأول)';
+ let qImg=null,aImg=null;const urls=[];
+ const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.82)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
+ const slot=(title,set)=>{const r=el('div',null,'row'),state=el('small');const take=async f=>{try{set(await shrink(f));state.textContent='✅ جاهزة';msg.textContent=''}catch(e){msg.textContent='مقدرتش أقرا الصورة.'}};
+  const cam=picker('image/*',take),gal=picker('image/*',take);cam.setAttribute('capture','environment');r.append(el('span',title),btn('📷 صوّر',()=>cam.click()),btn('🖼 من الصور',()=>gal.click()),state,cam,gal);return{r,state}};
+ const sq=slot('السؤال',b=>qImg=b),sa=slot('الإجابة (لو لوحدها)',b=>aImg=b);
+ const img=b=>{const i=el('img'),u=URL.createObjectURL(b);urls.push(u);i.src=u;i.style.cssText='width:100%;border-radius:10px;margin-top:6px';return i};
+ const draw=async()=>{const keys=await tx('readonly',o=>o.getAllKeys(IDBKeyRange.bound('qp-','qp-~')));const items=await Promise.all(keys.map(k=>tx('readonly',o=>o.get(k))));
+  urls.splice(0).forEach(u=>URL.revokeObjectURL(u));list.textContent='';
+  keys.map((k,i)=>[k,items[i]]).reverse().forEach(([k,v])=>{const d=el('div',null,'z');d.append(el('b',v.t||'سؤال'),img(v.q));
+   if(v.a){const ans=img(v.a);ans.hidden=true;const b=btn('👁 ورّيني الإجابة',()=>{ans.hidden=!ans.hidden;b.textContent=ans.hidden?'👁 ورّيني الإجابة':'🙈 خبّي الإجابة'});d.append(b,ans)}
+   let sure=false;const del=btn('🗑 امسح',async()=>{if(!sure){sure=true;del.textContent='دوس تاني للمسح';setTimeout(()=>{sure=false;del.textContent='🗑 امسح'},3000);return}await tx('readwrite',o=>o.delete(k));draw()});d.append(del);list.append(d)})};
+ const save=btn('💾 احفظ السؤال',async()=>{if(!qImg){msg.textContent='صوّر السؤال الأول.';return}save.disabled=true;
+  try{await tx('readwrite',o=>o.put({t:name.value.trim(),q:qImg,a:aImg},'qp-'+Date.now()));qImg=aImg=null;name.value='';sq.state.textContent=sa.state.textContent='';msg.textContent='اتحفظ ✅';await draw()}catch(e){msg.textContent='مقدرتش أحفظ. ممكن المساحة مليانة.'}save.disabled=false});
+ box.append(el('b','📷 أسئلة بالصور'),name,sq.r,sa.r,save,msg,list);qsec.append(box);draw().catch(()=>{})}
+
 function arrange(){
  const v=location.hash.slice(1);
  if(v=='study'){
