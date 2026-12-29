@@ -50,6 +50,20 @@ const VER='3',NEWS=['عدّاد للامتحانات ومشاركة ملخص ا�
 const news=el('details');news.id='news';news.append(el('summary','🆕 جديد في التطبيق'));NEWS.forEach(n=>news.append(el('div','• '+n,'z')));q('setpage').append(news);
 if(ld('sb-news')!=VER){const b=btn('🆕 في حاجات جديدة في التطبيق، دوس وشوفها',()=>{st('sb-news',VER);b.hidden=true;news.open=true;location.hash='settings'});b.style.width='100%';onHome(b)}
 
+/* إشعار طاير لتحميل التطبيق: على الصفحة الرئيسية في الموقع بس، مش جوه التطبيق */
+const APPVER='1'; /* غيّر الرقم لو عايز الإشعار يظهر تاني للي قفلوه */
+const inApp=window.Capacitor?.isNativePlatform?.()||matchMedia('(display-mode: standalone)').matches;
+if(!inApp&&ld('sb-appbar')!=APPVER){
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),bar=el('div');bar.setAttribute('role','status');
+ bar.style.cssText='position:fixed;left:12px;right:12px;margin:auto;max-width:440px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:46;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--a);box-shadow:0 8px 28px #0005';
+ const icon=el('img');icon.src='icon-192.png';icon.alt='';icon.style.cssText='width:44px;height:44px;border-radius:10px';
+ const text=el('div');text.style.flex='1';text.append(el('b','📲 تطبيق متابعة'),el('br'),el('small',ios?'من زرار المشاركة اختار «إضافة إلى الشاشة الرئيسية».':'نزّله على موبايلك الأندرويد.'));
+ const close=()=>{st('sb-appbar',APPVER);home.splice(home.indexOf(bar),1);bar.remove()};
+ const x=btn('✕',close);x.setAttribute('aria-label','إغلاق');x.style.cssText='background:none;color:var(--ink);padding:4px 8px';
+ bar.append(icon,text);
+ if(!ios){const a=el('a','تحميل');a.href='tracker.apk';a.download='tracker.apk';a.style.cssText='background:var(--a);color:var(--on);padding:8px 14px;border-radius:10px;text-decoration:none;font-weight:600';a.onclick=()=>setTimeout(close,500);bar.append(a)}
+ bar.append(x);home.push(bar);document.body.append(bar)}
+
 function show(){const h=!location.hash.slice(1);home.forEach(x=>x.classList.toggle('nostudy',!h));if(h)countdown()}
 addEventListener('hashchange',show);show();setInterval(()=>{if(!location.hash.slice(1))countdown()},5000);
 })();
