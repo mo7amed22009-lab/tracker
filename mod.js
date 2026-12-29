@@ -40,25 +40,28 @@ const tx=async(mode,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d
 const picker=(accept,done)=>{const i=el('input');i.type='file';i.accept=accept;i.hidden=true;i.onchange=()=>{if(i.files[0])done(i.files[0]);i.value=''};return i};
 
 window.mineDB=tx;
-const MAX=1048576;
+const MAX=1048576,SMAX=5*MAX,mb=n=>(n/MAX).toFixed(1);
+/* سطر فيه حجم الملف ومدته */
+const soundInfo=f=>{const e=el('small','الحجم: '+mb(f.blob?f.blob.size:f.size)+' ميجا'),a=new Audio(f.url);e.style.display='block';a.preload='metadata';
+ a.onloadedmetadata=()=>{if(isFinite(a.duration)){const s=Math.round(a.duration);e.textContent+=' • المدة: '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' دقيقة'}};return e};
 const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);no()};
  i.onload=()=>{URL.revokeObjectURL(u);const go=(side,q)=>{const r=Math.min(1,side/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
   c.toBlob(b=>!b?no():b.size<=MAX?ok(b):side>600?go(side*.8,q):no(),'image/jpeg',q)};go(1600,.82)};i.src=u});
 /* أذاني لكل صلاة */
 window.myAdhan={};
 const PR=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
-const use=(k,f)=>{window.myAdhan[k]={name:f.name,url:URL.createObjectURL(f.blob)}};
+const use=(k,f)=>{window.myAdhan[k]={name:f.name,blob:f.blob,url:URL.createObjectURL(f.blob)}};
 Promise.all(PR.map(k=>tx('readonly',s=>s.get('adhan-'+k)).then(f=>{if(f)use(k,f)}))).then(()=>{if(location.hash=='#sounds')window.sndHome?.()}).catch(()=>{});
 window.addMine=(page,k,n,redraw,stop)=>{
  const box=el('div',null,'z'),msg=el('small'),mine=window.myAdhan[k];
- const inp=picker('audio/*',async f=>{if(f.size>MAX){msg.textContent='الملف كبير. لازم يكون 1 ميجا أو أقل.';return}
+ const inp=picker('audio/*',async f=>{if(f.size>SMAX){msg.textContent='الملف كبير: '+mb(f.size)+' ميجا. لازم يكون 5 ميجا أو أقل.';return}
   try{const rec={name:f.name,blob:f,v:String(Date.now())};await tx('readwrite',s=>s.put(rec,'adhan-'+k));use(k,rec);st('av-adhan-'+k,rec.v);window.syncNow?.();st('snd-'+k,'custom');st('cust-'+k,String(Date.now()));redraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف. جرب ملف تاني.'}});
  box.append(el('b','📁 أذاني لصلاة '+n),btn(mine?'غيّر الملف':'➕ ضيف أذان من الموبايل',()=>inp.click()),inp);
  if(mine){const on=ld('snd-'+k)=='custom',test=new Audio(mine.url),play=btn('▶️ اسمع',()=>{if(test.paused){stop();test.play();play.textContent='⏹ وقّف'}else{test.pause();play.textContent='▶️ اسمع'}});
   test.onended=()=>play.textContent='▶️ اسمع';addEventListener('hashchange',()=>test.pause(),{once:true});
   const pick=btn(on?'✅ مختار':'اختار',()=>{test.pause();st('snd-'+k,'custom');st('cust-'+k,String(Date.now()));redraw()});
   const del=btn('امسح',async()=>{test.pause();await tx('readwrite',s=>s.delete('adhan-'+k));delete window.myAdhan[k];st('snd-'+k,null);st('cust-'+k,null);st('av-adhan-'+k,null);redraw();window.syncNow?.()});
-  const r=el('div',null,'row');r.append(el('span',mine.name),play,pick,del);box.append(r)}
+  const r=el('div',null,'row');r.append(el('span',mine.name),play,pick,del);box.append(r,soundInfo(mine))}
  box.append(el('small','الملف ده بيشتغل من شاشة الأذان والتطبيق مفتوح. ولو التطبيق مقفول: من إعدادات الموبايل ← إشعارات التطبيق ← «أذان '+n+' (بتاعي)» ← الصوت، واختار نفس الملف.'),msg);page.append(box)};
 
 /* الإقامة */
@@ -76,14 +79,14 @@ const iqDraw=()=>{const c=window.iqamaCfg(),save=()=>st('iqama',JSON.stringify(c
  const l=el('label','تذكير الإقامة ','row');l.append(on);iqBox.append(el('b','🕋 وقت الإقامة'),l);
  PR.forEach(k=>{const r=el('label',NAMES[k]+': بعد الأذان بكام دقيقة ','row'),i=el('input');i.type='number';i.min=1;i.max=60;i.value=c[k];
   i.onchange=()=>{c[k]=Math.min(60,Math.max(1,Math.floor(+i.value)||c[k]));i.value=c[k];save()};r.append(i);iqBox.append(r)});
- const msg=el('small'),inp=picker('audio/*',async f=>{if(f.size>MAX){msg.textContent='الملف كبير. لازم يكون 1 ميجا أو أقل.';return}
-  try{const v=String(Date.now());await tx('readwrite',s=>s.put({name:f.name,blob:f,v},'iqama'));st('av-iqama',v);window.syncNow?.();iqOwn={name:f.name,url:URL.createObjectURL(f)};st('cust-iqama',String(Date.now()));iqDraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف.'}});
+ const msg=el('small'),inp=picker('audio/*',async f=>{if(f.size>SMAX){msg.textContent='الملف كبير: '+mb(f.size)+' ميجا. لازم يكون 5 ميجا أو أقل.';return}
+  try{const v=String(Date.now());await tx('readwrite',s=>s.put({name:f.name,blob:f,v},'iqama'));st('av-iqama',v);window.syncNow?.();iqOwn={name:f.name,blob:f,url:URL.createObjectURL(f)};st('cust-iqama',String(Date.now()));iqDraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف.'}});
  iqBox.append(el('b','📁 صوت الإقامة'),iqOwn?el('small','صوتك: '+iqOwn.name):iqPick(),btn(iqOwn?'غيّر الملف':'➕ ضيف صوت من الموبايل',()=>inp.click()),inp,btn('▶️ اسمع / وقّف',()=>iqAu.paused?iqPlay():iqStop()));
- if(iqOwn)iqBox.append(btn('امسح صوتي',async()=>{iqStop();await tx('readwrite',s=>s.delete('iqama'));iqOwn=null;st('cust-iqama',null);st('av-iqama',null);iqDraw();window.syncNow?.()}),
+ if(iqOwn)iqBox.append(soundInfo(iqOwn),btn('امسح صوتي',async()=>{iqStop();await tx('readwrite',s=>s.delete('iqama'));iqOwn=null;st('cust-iqama',null);st('av-iqama',null);iqDraw();window.syncNow?.()}),
   el('small','والتطبيق مقفول: إعدادات الموبايل ← إشعارات التطبيق ← «الإقامة (بتاعي)» ← الصوت، واختار نفس الملف.'));
  iqBox.append(msg)};
 q('adm').after(iqBox);iqDraw();
-tx('readonly',s=>s.get('iqama')).then(f=>{if(f){iqOwn={name:f.name,url:URL.createObjectURL(f.blob)};iqDraw()}}).catch(()=>{});
+tx('readonly',s=>s.get('iqama')).then(f=>{if(f){iqOwn={name:f.name,blob:f.blob,url:URL.createObjectURL(f.blob)};iqDraw()}}).catch(()=>{});
 const iqOv=el('div');iqOv.style.cssText='position:fixed;inset:0;z-index:49;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;color:#fff';
 const iqT=el('h1');iqOv.append(iqT,btn('⏹ إيقاف',()=>{iqStop();iqOv.style.display='none'}));document.body.append(iqOv);
 let iqLast='';setInterval(()=>{const c=window.iqamaCfg();if(!c.on||!window.ptimes)return;const now=new Date(),m=now.getHours()*60+now.getMinutes();
@@ -113,7 +116,7 @@ paintBg();window.loadBg();
 /* الإعدادات: الخلفيات + التذكيرات + النسخة الاحتياطية */
 const setp=q('setpage'),rem=[...document.querySelectorAll('details')].find(d=>d.firstElementChild.textContent.includes('التذكيرات')),bk=q('bk');
 const bkh=bk.previousElementSibling,bkr=bk.nextElementSibling,bkm=q('msg');
-setp.append(look,rem,bkh,bk,bkr,bkm);
+setp.append(look,rem,bkh,bk,bkr,bkm);[bkh,bk,bkr,bkm].forEach(x=>x.hidden=true);
 
 /* صفحة القرآن */
 const mushaf=q('mushaf'),bar=[...document.querySelectorAll('button')].find(b=>b.textContent==='📚 المذاكرة'&&b.style.width).parentElement;
@@ -156,7 +159,7 @@ if(qsec){const box=el('div',null,'z'),name=el('input'),msg=el('small'),list=el('
    let sure=false;const del=btn('🗑 امسح',async()=>{if(!sure){sure=true;del.textContent='دوس تاني للمسح';setTimeout(()=>{sure=false;del.textContent='🗑 امسح'},3000);return}await tx('readwrite',o=>o.delete(k));try{const x=JSON.parse(localStorage.getItem('qp-del'))||[];x.push(k);localStorage.setItem('qp-del',JSON.stringify(x))}catch(e){}draw();window.syncNow?.()});d.append(del);list.append(d)})};
  const save=btn('💾 احفظ السؤال',async()=>{if(!qImg){msg.textContent='صوّر السؤال الأول.';return}save.disabled=true;
   try{await tx('readwrite',o=>o.put({t:name.value.trim(),q:qImg,a:aImg},'qp-'+Date.now()));qImg=aImg=null;name.value='';sq.state.textContent=sa.state.textContent='';msg.textContent='اتحفظ ✅';await draw();window.syncNow?.()}catch(e){msg.textContent='مقدرتش أحفظ. ممكن المساحة مليانة.'}save.disabled=false});
- box.append(el('b','📷 أسئلة بالصور'),name,sq.r,sa.r,save,msg,list);qsec.append(box);window.drawPhotos=draw;draw().catch(()=>{})}
+ box.append(el('b','📷 أسئلة بالصور'),name,sq.r,sa.r,save,msg,list);qsec.append(box);window.drawPhotos=draw;window.photoBox=box;draw().catch(()=>{})}
 
 function arrange(){
  const v=location.hash.slice(1);
