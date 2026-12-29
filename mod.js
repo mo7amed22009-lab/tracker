@@ -40,6 +40,10 @@ const tx=async(mode,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d
 const picker=(accept,done)=>{const i=el('input');i.type='file';i.accept=accept;i.hidden=true;i.onchange=()=>{if(i.files[0])done(i.files[0]);i.value=''};return i};
 
 window.mineDB=tx;
+const MAX=1048576;
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);no()};
+ i.onload=()=>{URL.revokeObjectURL(u);const go=(side,q)=>{const r=Math.min(1,side/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  c.toBlob(b=>!b?no():b.size<=MAX?ok(b):side>600?go(side*.8,q):no(),'image/jpeg',q)};go(1600,.82)};i.src=u});
 /* أذاني لكل صلاة */
 window.myAdhan={};
 const PR=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
@@ -47,7 +51,7 @@ const use=(k,f)=>{window.myAdhan[k]={name:f.name,url:URL.createObjectURL(f.blob)
 Promise.all(PR.map(k=>tx('readonly',s=>s.get('adhan-'+k)).then(f=>{if(f)use(k,f)}))).then(()=>{if(location.hash=='#sounds')window.sndHome?.()}).catch(()=>{});
 window.addMine=(page,k,n,redraw,stop)=>{
  const box=el('div',null,'z'),msg=el('small'),mine=window.myAdhan[k];
- const inp=picker('audio/*',async f=>{if(f.size>15e6){msg.textContent='الملف كبير، اختار ملف أقل من 15 ميجا.';return}
+ const inp=picker('audio/*',async f=>{if(f.size>MAX){msg.textContent='الملف كبير. لازم يكون 1 ميجا أو أقل.';return}
   try{const rec={name:f.name,blob:f,v:String(Date.now())};await tx('readwrite',s=>s.put(rec,'adhan-'+k));use(k,rec);st('av-adhan-'+k,rec.v);window.syncNow?.();st('snd-'+k,'custom');st('cust-'+k,String(Date.now()));redraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف. جرب ملف تاني.'}});
  box.append(el('b','📁 أذاني لصلاة '+n),btn(mine?'غيّر الملف':'➕ ضيف أذان من الموبايل',()=>inp.click()),inp);
  if(mine){const on=ld('snd-'+k)=='custom',test=new Audio(mine.url),play=btn('▶️ اسمع',()=>{if(test.paused){stop();test.play();play.textContent='⏹ وقّف'}else{test.pause();play.textContent='▶️ اسمع'}});
@@ -72,7 +76,7 @@ const iqDraw=()=>{const c=window.iqamaCfg(),save=()=>st('iqama',JSON.stringify(c
  const l=el('label','تذكير الإقامة ','row');l.append(on);iqBox.append(el('b','🕋 وقت الإقامة'),l);
  PR.forEach(k=>{const r=el('label',NAMES[k]+': بعد الأذان بكام دقيقة ','row'),i=el('input');i.type='number';i.min=1;i.max=60;i.value=c[k];
   i.onchange=()=>{c[k]=Math.min(60,Math.max(1,Math.floor(+i.value)||c[k]));i.value=c[k];save()};r.append(i);iqBox.append(r)});
- const msg=el('small'),inp=picker('audio/*',async f=>{if(f.size>15e6){msg.textContent='الملف كبير، اختار أقل من 15 ميجا.';return}
+ const msg=el('small'),inp=picker('audio/*',async f=>{if(f.size>MAX){msg.textContent='الملف كبير. لازم يكون 1 ميجا أو أقل.';return}
   try{const v=String(Date.now());await tx('readwrite',s=>s.put({name:f.name,blob:f,v},'iqama'));st('av-iqama',v);window.syncNow?.();iqOwn={name:f.name,url:URL.createObjectURL(f)};st('cust-iqama',String(Date.now()));iqDraw()}catch(e){msg.textContent='مقدرتش أحفظ الملف.'}});
  iqBox.append(el('b','📁 صوت الإقامة'),iqOwn?el('small','صوتك: '+iqOwn.name):iqPick(),btn(iqOwn?'غيّر الملف':'➕ ضيف صوت من الموبايل',()=>inp.click()),inp,btn('▶️ اسمع / وقّف',()=>iqAu.paused?iqPlay():iqStop()));
  if(iqOwn)iqBox.append(btn('امسح صوتي',async()=>{iqStop();await tx('readwrite',s=>s.delete('iqama'));iqOwn=null;st('cust-iqama',null);st('av-iqama',null);iqDraw();window.syncNow?.()}),
@@ -99,7 +103,7 @@ const ov=q('adov');let photo='';
 const paintBg=()=>{const v=ld('adbg')||'';ov.style.background=v=='photo'&&photo?`linear-gradient(#0007,#0007),url("${photo}") center/cover`:(BG.find(x=>x[0]==v)||BG[0])[2];ov.style.textShadow='0 1px 6px #000';prevw.style.background=ov.style.background};
 const bs=el('select'),prevw=el('div');prevw.style.cssText='height:200px;width:110px;margin:8px auto;border-radius:12px';
 BG.forEach(x=>bs.add(new Option(x[1],x[0])));bs.add(new Option('صورة من الموبايل','photo'));bs.value=ld('adbg')||'';
-const bi=picker('image/*',async f=>{try{const v=String(Date.now());await tx('readwrite',s=>s.put({blob:f,v},'photo'));photo=URL.createObjectURL(f);st('bgv',v);st('adbg','photo');bs.value='photo';paintBg();window.syncNow?.()}catch(e){alert('مقدرتش أحفظ الصورة.')}});
+const bi=picker('image/*',async f=>{try{const v=String(Date.now()),small=await shrink(f);await tx('readwrite',s=>s.put({blob:small,v},'photo'));photo=URL.createObjectURL(small);st('bgv',v);st('adbg','photo');bs.value='photo';paintBg();window.syncNow?.()}catch(e){alert('الصورة كبيرة أو مش مقروءة.')}});
 bs.onchange=()=>{if(bs.value=='photo'&&!photo){bi.click();return}st('adbg',bs.value);paintBg()};
 const bl=el('label','خلفية شاشة الأذان ','row');bl.append(bs);
 const look=el('div',null,'z');look.append(el('b','🖼 الخلفيات'),bl,btn('اختار صورة من الموبايل',()=>bi.click()),bi,prevw,pl);
@@ -141,8 +145,7 @@ extra.forEach(x=>x.open=true);
 const qsec=extra.find(x=>x.firstElementChild.textContent.includes('أسئلتي'));
 if(qsec){const box=el('div',null,'z'),name=el('input'),msg=el('small'),list=el('div');name.placeholder='عنوان (مثلاً: فيزياء - الفصل الأول)';
  let qImg=null,aImg=null;const urls=[];
- const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.82)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
- const slot=(title,set)=>{const r=el('div',null,'row'),state=el('small');const take=async f=>{try{set(await shrink(f));state.textContent='✅ جاهزة';msg.textContent=''}catch(e){msg.textContent='مقدرتش أقرا الصورة.'}};
+ const slot=(title,set)=>{const r=el('div',null,'row'),state=el('small');const take=async f=>{try{set(await shrink(f));state.textContent='✅ جاهزة';msg.textContent=''}catch(e){msg.textContent='الصورة كبيرة أو مش مقروءة.'}};
   const cam=picker('image/*',take),gal=picker('image/*',take);cam.setAttribute('capture','environment');r.append(el('span',title),btn('📷 صوّر',()=>cam.click()),btn('🖼 من الصور',()=>gal.click()),state,cam,gal);return{r,state}};
  const sq=slot('السؤال',b=>qImg=b),sa=slot('الإجابة (لو لوحدها)',b=>aImg=b);
  const img=b=>{const i=el('img'),u=URL.createObjectURL(b);urls.push(u);i.src=u;i.style.cssText='width:100%;border-radius:10px;margin-top:6px';return i};

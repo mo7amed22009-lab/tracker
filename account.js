@@ -4,7 +4,7 @@ const MUST=false; /* خليها true عشان محدش يستخدم التطبي
 const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const jl=(k,d)=>{try{return JSON.parse(ld(k))??d}catch(e){return d}};
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},btn=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b};
-let ses=jl('sb-ses',null),busy=null,conflict=null;
+let ses=jl('sb-ses',null),busy=null,conflict=null,skipped=false;
 const setSes=s=>{ses=s&&{at:s.access_token,rt:s.refresh_token,exp:Date.now()+(s.expires_in-60)*1000,uid:s.user.id,email:s.user.email};st('sb-ses',ses&&JSON.stringify(ses))};
 
 /* الاتصال */
@@ -30,12 +30,13 @@ const hasWork=async()=>{if(ld('name')||ld('lessons')||ld('mark'))return true;if(
  return keys().some(k=>{const v=jl(k,null);return v&&v.d&&Object.keys(v.d).length>0})};
 
 /* الصور */
+const MAX=1048576;
 const obj=(key,p)=>'photos/'+ses.uid+'/'+key+'-'+p+'.jpg';
 async function syncPhotos(remote){
  const del=new Set([...jl('qp-del',[]),...(remote.del||[])]),photos={...(remote.photos||{})},local=await photoKeys();let changed=false;
  for(const k of del){if(photos[k]){for(const p of photos[k].a?['q','a']:['q'])await api('/storage/v1/object/'+obj(k,p),{method:'DELETE'}).catch(e=>{if(e.status!=404&&e.status!=400)throw e});delete photos[k]}
   if(local.includes(k)){await window.mineDB('readwrite',o=>o.delete(k));changed=true}}
- for(const k of local){if(del.has(k)||photos[k])continue;const v=await window.mineDB('readonly',o=>o.get(k));
+ for(const k of local){if(del.has(k)||photos[k])continue;const v=await window.mineDB('readonly',o=>o.get(k));if(v.q.size>MAX||v.a?.size>MAX){skipped=true;continue}
   for(const p of ['q','a'])if(v[p])await api('/storage/v1/object/'+obj(k,p),{method:'POST',body:v[p],headers:{'Content-Type':'image/jpeg','x-upsert':'true'}});
   photos[k]={t:v.t,a:!!v.a}}
  for(const [k,m] of Object.entries(photos)){if(local.includes(k))continue;
@@ -48,7 +49,7 @@ async function syncPhotos(remote){
 async function syncBg(remote){
  const v=ld('bgv'),path='photos/'+ses.uid+'/background.jpg';if(!v)return remote.bg||null;
  const f=await window.mineDB('readonly',o=>o.get('photo')),have=f&&(f.v||'1')==v;
- if(remote.bg!=v){if(!have)return remote.bg||null;await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'image/jpeg','x-upsert':'true'}})}
+ if(remote.bg!=v){if(!have)return remote.bg||null;if(f.blob.size>MAX){skipped=true;return remote.bg||null}await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'image/jpeg','x-upsert':'true'}})}
  else if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await window.mineDB('readwrite',o=>o.put({blob,v},'photo'));window.loadBg?.()}
  return v}
 
@@ -56,9 +57,8 @@ async function syncBg(remote){
 const SOUNDS=['adhan-Fajr','adhan-Dhuhr','adhan-Asr','adhan-Maghrib','adhan-Isha','iqama'];
 const custKey=x=>x=='iqama'?'cust-iqama':'cust-'+x.slice(6);
 const getRec=x=>window.mineDB('readonly',o=>o.get(x)),putRec=(x,r)=>window.mineDB('readwrite',o=>o.put(r,x));
-let skipped=false;
 async function syncSounds(remote,kv){
- const out={},old=remote.snd||{};let changed=false;skipped=false;
+ const out={},old=remote.snd||{};let changed=false;
  for(const x of SOUNDS){const key='av-'+x,path='photos/'+ses.uid+'/sound-'+x;let f=await getRec(x),want=ld(key);
   if(f&&!f.v){f={...f,v:'1'};await putRec(x,f);if(!want&&!old[x]){want='1';st(key,want);kv[key]=want}}
   if(!want){if(old[x])await api('/storage/v1/object/'+path,{method:'DELETE'}).catch(e=>{if(e.status!=404&&e.status!=400)throw e});
@@ -66,6 +66,7 @@ async function syncSounds(remote,kv){
   const have=f&&f.v==want;
   if(old[x]?.v==want){out[x]=old[x];
    if(!have){const blob=await api('/storage/v1/object/authenticated/'+path,{raw:true});await putRec(x,{name:old[x].name,blob,v:want});st(custKey(x),want);changed=true}}
+  else if(have&&f.blob.size>MAX){skipped=true;if(old[x])out[x]=old[x]}
   else if(have){try{await api('/storage/v1/object/'+path,{method:'POST',body:f.blob,headers:{'Content-Type':f.blob.type||'audio/mpeg','x-upsert':'true'}});out[x]={v:want,name:f.name}}
     catch(e){if(e.status!=413)throw e;skipped=true;if(old[x])out[x]=old[x]}}
   else if(old[x])out[x]=old[x]}
@@ -74,7 +75,7 @@ async function syncSounds(remote,kv){
 
 /* المزامنة */
 async function run(choice){
- if(!ses)return false;
+ if(!ses)return false;skipped=false;
  const row=(await api('/rest/v1/user_data?select=data,updated_at&user_id=eq.'+ses.uid))[0],remote=row?.data||{};
  let kv=snap();const mine=ld('sb-uid')==ses.uid,foreign=ld('sb-uid')&&!mine;let reload=false,push=false;
  if(!choice){
@@ -97,7 +98,7 @@ async function run(choice){
    body:{user_id:ses.uid,data:{kv,...ph,bg,snd},updated_at:new Date().toISOString()}});at=out[0].updated_at}
  st('sb-uid',ses.uid);st('sb-at',at);st('sb-hash',hash(kv));st('sb-ok',String(Date.now()));conflict=null;
  if(reload){location.reload();return true}
- draw(skipped?'في ملف صوت كبير متعرفش يترفع. اختار ملف أصغر.':'');return true}
+ draw(skipped?'الملف كبير: في صورة أو صوت أكبر من 1 ميجا ومترفعش.':'');return true}
 const sync=choice=>{if(busy)return busy.then(()=>sync(choice));busy=run(choice).catch(e=>{if(ses)draw('المزامنة ماتمتش. اتأكد من النت وجرب تاني. ('+e.message+')');return false}).finally(()=>busy=null);return busy};
 window.syncNow=()=>{if(ses&&!conflict)sync()};
 
