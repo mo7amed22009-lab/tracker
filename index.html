@@ -70,6 +70,9 @@ details:has(>#pm)>summary{background:linear-gradient(135deg,#1e1b4b,#4c2a85 60%,
 #look button:not(#clr button),#look select{padding:2px 6px;font-size:13px;min-height:0;width:auto}
 #mushaf{margin-top:48px}
 #qari{display:block;width:min(260px,80%);min-width:0;margin-inline:auto;font-size:13px;padding:4px 8px;text-overflow:ellipsis}
+main{visibility:hidden;animation:reveal 0s 4s forwards}
+body.ready main{visibility:visible;animation:none}
+@keyframes reveal{to{visibility:visible}}
 </style><link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -757,11 +760,13 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 const big=(t,f)=>{const b=el('button',t);b.type='button';b.style.cssText='display:block;width:100%;padding:14px;margin:6px 0';b.onclick=f;return b};
 const norm=s=>s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const mem={};let token=0;
-async function load(id){if(mem[id])return mem[id];const url=API+'ara-'+id+'.min.json';let c=null,r=null;
+async function load(id){if(mem[id])return mem[id];
+if(id=='duas'){const out=[];for(const [b,n] of [['bukhari','صحيح البخاري'],['muslim','صحيح مسلم']]){for(const x of await load(b)){const t=norm(x.text);
+if(/اللهم|اعوذ بك|رب اغفر|ربنا اتنا/.test(t)&&/النبي|رسول الله|نبي الله/.test(t))out.push({...x,src:n})}}return mem[id]=out}const url=API+'ara-'+id+'.min.json';let c=null,r=null;
 try{c=await caches.open('hadith');r=await c.match(url)}catch(e){}
 if(!r){r=await fetch(url);if(!r.ok)throw 0;try{await c.put(url,r.clone())}catch(e){}}
 return mem[id]=(await r.json()).hadiths.filter(x=>x.text&&x.text.trim())}
-function home(){token++;page.textContent='';page.append(el('h2','📜 الأحاديث النبوية'),el('small','أول مرة تفتح الكتاب محتاج نت. السنن والموطأ فيها أحاديث ضعيفة، فاتأكد من درجة الحديث.'),...books.map(([id,n])=>big('📖 '+n,()=>open_(id,n))))}
+function home(){token++;page.textContent='';page.append(el('h2','📜 الأحاديث النبوية'),el('small','أول مرة تفتح الكتاب محتاج نت. السنن والموطأ فيها أحاديث ضعيفة، فاتأكد من درجة الحديث.'),big('🤲 أدعية النبي ﷺ (من البخاري ومسلم)',()=>open_('duas','🤲 أدعية النبي ﷺ')),...books.map(([id,n])=>big('📖 '+n,()=>open_(id,n))))}
 async function open_(id,n){const my=++token;page.textContent='';const msg=el('p','جاري التحميل…');page.append(big('→ كل الكتب',home),el('h2',n),msg);scrollTo(0,0);
 let all;try{all=await load(id)}catch(e){if(my==token){msg.textContent='التحميل فشل، اتأكد من النت.';page.append(big('جرّب تاني',()=>open_(id,n)))}return}
 if(my!=token)return;msg.remove();
@@ -771,7 +776,7 @@ const PER=3,key='hpage-'+id,prevB=el('button','→ السابقة'),nextB=el('bu
 const pages=()=>Math.max(1,Math.ceil(res.length/PER)),turn=p=>{shown=Math.min(pages()-1,Math.max(0,p));if(res===all)try{localStorage.setItem(key,shown)}catch(e){}draw();list.scrollIntoView({block:'start'})};
 prevB.onclick=()=>turn(shown-1);nextB.onclick=()=>turn(shown+1);num.onchange=()=>turn((+num.value||1)-1);window.swipe?.(list,d=>turn(shown+d));
 function draw(){list.textContent='';res.slice(shown*PER,shown*PER+PER).forEach(x=>{const d=el('div');d.style.cssText='border-bottom:1px solid #8884;padding:10px 0;line-height:2';
-d.append(el('b','حديث رقم '+x.hadithnumber),el('div',x.text.replace(/<[^>]*>/g,' ')));list.append(d)});num.value=shown+1;of.textContent='من '+pages();prevB.disabled=shown<=0;nextB.disabled=shown>=pages()-1}
+d.append(el('b',(x.src?x.src+'، ':'')+'حديث رقم '+x.hadithnumber),el('div',x.text.replace(/<[^>]*>/g,' ')));list.append(d)});num.value=shown+1;of.textContent='من '+pages();prevB.disabled=shown<=0;nextB.disabled=shown>=pages()-1}
 function search(){const v=find.value.trim();if(!v)res=all;else if(/^\d+$/.test(v))res=all.filter(x=>String(x.hadithnumber)==v);
 else{plain=plain||all.map(x=>norm(x.text));const k=norm(v);res=all.filter((x,i)=>plain[i].includes(k))}
 info.textContent='عدد الأحاديث: '+res.length;shown=0;if(res===all)try{shown=Math.min(pages()-1,+localStorage.getItem(key)||0)}catch(e){}draw()}

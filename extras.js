@@ -94,4 +94,4 @@ function show(){const h=!location.hash.slice(1);home.forEach(x=>x.classList.togg
 addEventListener('hashchange',show);show();setInterval(()=>{if(!location.hash.slice(1))countdown()},5000);
 })();
 /* ملف الشكل */
-document.head.append(Object.assign(document.createElement('script'),{src:'ui.js'}));
+document.head.append(Object.assign(document.createElement('script'),{src:'ui.js',onload:()=>document.body.classList.add('ready'),onerror:()=>document.body.classList.add('ready')}));
