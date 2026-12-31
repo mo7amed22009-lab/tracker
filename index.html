@@ -285,7 +285,7 @@ async function times(){const c=cities.find(x=>x.id==load('city'));if(!c){$('time
 try{const r=await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lng}&method=${c.m}`)).json(),T=r.data.timings;['Fajr','Dhuhr','Asr','Maghrib','Isha'].forEach(k=>T[k]=window.adjT(k,T[k]));window.ptimes=T;
 $('times').innerHTML=Object.entries({Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'}).map(([k,n])=>`<div class="z">${n}<br><b>${T[k].slice(0,5)}</b></div>`).join('');adjUI();
 $('pmsg').textContent=(here?'المواقيت حسب مكانك، وإشعار الأذان بتوقيت ':'المواقيت وإشعار الأذان بتوقيت ')+c.n}catch(e){$('pmsg').textContent='المواقيت محملتش. اتأكد من النت.'}}
-function pick(id){store('city',id);$('city').value=id;OneSignalDeferred.push(o=>{id?o.User.addTag('city',id):o.User.removeTag('city')});times()}
+function pick(id){store('city',id);$('city').value=id;OneSignalDeferred.push(o=>{id&&localStorage.getItem('adhan-on')!=='0'?o.User.addTag('city',id):o.User.removeTag('city')});times()}
 $('city').onchange=()=>{here=null;store('here','null');pick($('city').value)};
 $('loc').onclick=()=>{if(!cities.length||!navigator.geolocation){$('pmsg').textContent='اختار المدينة من القايمة.';return}$('pmsg').textContent='بيحدد مكانك...';
 navigator.geolocation.getCurrentPosition(g=>{here={lat:g.coords.latitude,lng:g.coords.longitude};store('here',JSON.stringify(here));
@@ -437,11 +437,13 @@ q('sumbox').append(prev(q('wk')),q('wk'));
 day();show()})();
 </script>
 <script>
-(()=>{const q=id=>document.getElementById(id),au=window.adhanAu=new Audio('adhan.mp3');let on=false,last='';
+(()=>{const q=id=>document.getElementById(id),au=window.adhanAu=new Audio('adhan.mp3');let on=localStorage.getItem('adhan-snd')!=='0',last='';
+/* المتصفح محتاج لمسة واحدة قبل ما يسمح بالصوت */
+const prime=e=>{if(e.target.closest?.('#adt,#adb')||!on||!au.paused)return;removeEventListener('click',prime,true);au.muted=true;au.play().then(()=>{au.pause();au.currentTime=0;au.muted=false}).catch(()=>{au.muted=false})};addEventListener('click',prime,true);
 const show=()=>{q('adb').textContent=!au.paused&&!au.muted?'⏹ وقّف الأذان':on?'🔊 صوت الأذان شغال (دوس تقفله)':'🔇 شغّل صوت الأذان والموقع مفتوح'};
-au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{window.adhanPick?.('Dhuhr');au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='الصوت محملش، اتأكد من النت.')};
-q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;q('adm').textContent='';return show()}
-try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='الصوت محملش أو المتصفح منعه.'}show()};
+au.onended=au.onpause=au.onplaying=show;q('adt').onclick=()=>{window.adhanPick?.(localStorage.getItem('adhan-last')||'Dhuhr');au.muted=false;au.currentTime=0;au.play().then(()=>q('adm').textContent='').catch(()=>q('adm').textContent='الصوت محملش، اتأكد من النت.')};
+q('adb').onclick=async()=>{if(!au.paused){au.pause();au.currentTime=0;return}if(on){on=false;localStorage.setItem('adhan-snd','0');q('adm').textContent='';return show()}
+try{au.muted=true;await au.play();au.pause();au.currentTime=0;au.muted=false;on=true;localStorage.setItem('adhan-snd','1');q('adm').textContent='سيب الموقع مفتوح، واختار مدينتك.'}catch(e){q('adm').textContent='الصوت محملش أو المتصفح منعه.'}show()};
 window.adhanOn=()=>on;show()})();
 </script>
 <script>
@@ -708,7 +710,7 @@ play.onclick=start;stop.onclick=()=>{const a=au();if(a){a.pause();a.currentTime=
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 let last='';const check=()=>{if(!window.ptimes)return;const h=now(),k=new Date().toDateString()+h;if(k==last)return;
 const p=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']].find(x=>window.ptimes[x[0]].slice(0,5)==h);
-if(p){last=k;window.adhanPick?.(p[0]);open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
+if(p&&localStorage.getItem('adhan-on')!=='0'){last=k;window.adhanPick?.(p[0]);open('حان الآن أذان '+p[1],h,window.adhanOn?.())}};
 setInterval(check,5000);document.addEventListener('visibilitychange',check);
 document.getElementById('adt').addEventListener('click',()=>{open('تجربة الأذان',now(),false);play.hidden=true});
 window.checkAdhan=check})();
@@ -751,7 +753,7 @@ if(k=='Fajr')page.append(el('small','أصوات الفجر بس، وفيها «�
 const msg=el('small');
 list(k).forEach(([id,name,url])=>{const r=el('div',null,'row'),on=get(k)[0]==id,play=el('button','▶️ اسمع'),use=el('button',on?'✅ مختار':'اختار');play.type=use.type='button';
 play.onclick=()=>{const was=playing==play;stop();msg.textContent='';if(was)return;window.adhanAu?.pause();playing=play;play.textContent='⏹ وقّف';test.src=url;test.play().catch(e=>{if(e.name=='AbortError')return;stop();msg.textContent='الصوت محملش، اتأكد من النت أو جرب صوت تاني.'})};
-use.onclick=()=>{try{localStorage.setItem('snd-'+k,id)}catch(e){}open_(k,n)};
+use.onclick=()=>{try{localStorage.setItem('snd-'+k,id);localStorage.setItem('adhan-last',k);localStorage.removeItem('cust-'+k)}catch(e){}open_(k,n)};
 r.append(el('span',name),play,use);page.append(r)});page.append(msg);window.addMine?.(page,k,n,()=>open_(k,n),stop);scrollTo(0,0)}
 // لو اللينك وقع نرجع للصوت المحفوظ جوه التطبيق
 const a=window.adhanAu;if(a)a.addEventListener('error',()=>{const local=cur=='Fajr'?'adhan.mp3':'adhan_normal.mp3';if(a.getAttribute('src')!=local){const was=!a.paused;a.src=local;if(was)a.play().catch(()=>{})}});

@@ -59,6 +59,7 @@ const ch=async type=>{
 };
 const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?['zikr1',c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama'),localStorage.getItem('adj')])].join('|'):''};
 const AZKAR=[['تسبيح 📿','سبحان الله وبحمده، سبحان الله العظيم'],['حمد 🤍','الحمد لله رب العالمين'],['ذكر ✨','لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'],['استغفار 🌿','أستغفر الله العظيم وأتوب إليه'],['دعاء 🤲','اللهم إني أسألك الهدى والتقى والعفاف والغنى'],['ذكر ✨','لا حول ولا قوة إلا بالله'],['دعاء 🤲','ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار'],['تكبير ☝️','الله أكبر كبيرًا، والحمد لله كثيرًا'],['دعاء 🤲','يا مقلب القلوب ثبت قلبي على دينك']];
+const adhOn=()=>localStorage.getItem('adhan-on')!=='0';
 async function plan(ask){
   if(busy)return;busy=true;
   try{
@@ -81,7 +82,7 @@ async function plan(ask){
         adhans.push(+at);
         const later=new Date(+at+iq[n]*60000);
         if(iq.on&&later>new Date())list.push({id:30000+i*10+j,title:'حان وقت إقامة '+names[n],body:c.n,channelId:iCh,schedule:{at:later,allowWhileIdle:true}});
-        if(at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
+        if(adhOn()&&at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
     /* من امتى لامتى: لو «لحد» قبل «من» يبقى بيعدي نص الليل */
@@ -95,16 +96,18 @@ async function plan(ask){
     const old=(await L.getPending()).notifications;
     const mine=old.filter(n=>n.id<900000);
     if(mine.length)await L.cancel({notifications:mine.map(n=>({id:n.id}))});
-    await L.schedule({notifications:list});
+    if(list.length)await L.schedule({notifications:list});
     done=k;
     if(ask){
       const e=await L.checkExactNotificationSetting();
       if(e.exact_alarm!=='granted'){alert('فعّل "المنبهات والتذكيرات" عشان الأذان ييجي في ميعاده.');await L.changeExactNotificationSetting()}
-      else alert('تم ضبط الأذان لمدة 7 أيام ✅');
+      else alert(adhOn()?'تم ضبط الأذان لمدة 7 أيام ✅':'الأذان مقفول. شغّله من الإعدادات ← التذكيرات.');
     }
   }catch(err){if(ask)alert('مقدرتش أظبط الأذان. اتأكد من النت وجرب تاني.')}
   finally{busy=false}
 }
+/* والتطبيق مفتوح: اقفل صوت الإشعار عشان يفضل الأذان اللي اخترته بس */
+if(APP)window.adhanAu?.addEventListener('playing',()=>{if(!window.adhanAu.muted)L.removeAllDeliveredNotifications?.().catch(()=>{})});
 const b=document.getElementById('fixedBell');if(b&&APP)b.onclick=()=>plan(true);
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const read=()=>{try{return JSON.parse(localStorage.getItem('lessons'))||[]}catch(e){return[]}};
@@ -168,7 +171,8 @@ const set=document.createElement('details');set.className='z';
 set.innerHTML='<summary>🔊 التذكيرات</summary>'
 +'<label class="row">عايز تغير صوت <select id="which">'+opt(Object.entries(types),'adhan')+'</select></label>'
 +'<button type="button" id="pickTone">🎵 اختار نغمة من الموبايل</button>'
-+'<label class="row">تذكير الصلاة على النبي <input type="checkbox" id="salOn"'+(sal().on?' checked':'')+'></label>'
++'<label class="row">🕌 تشغيل الأذان <input type="checkbox" id="adhOn"'+(adhOn()?' checked':'')+'></label>'
++'<label class="row">تذكير الذكر والصلاة على النبي <input type="checkbox" id="salOn"'+(sal().on?' checked':'')+'></label>'
 +'<label class="row">كل <select id="salEvery">'+opt([[10,'10 دقايق'],[15,'ربع ساعة'],[30,'نص ساعة'],[60,'ساعة'],[120,'ساعتين']],sal().every)+'</select></label>'
 +'<label class="row">من الساعة <input type="time" id="salFrom" value="'+sal().from+'"></label>'
 +'<label class="row">لحد الساعة <input type="time" id="salTo" value="'+sal().to+'"></label>'
@@ -181,7 +185,13 @@ set.addEventListener('change',async e=>{
   if(!APP&&'Notification' in window&&Notification.permission==='default')await Notification.requestPermission();
   const t=e.target;
   if(t.id==='which')return;
-  if(t.id.startsWith('zk_'))put('azkar',{m:set.querySelector('#zk_m').checked,mt:set.querySelector('#zk_mt').value||'07:00',e:set.querySelector('#zk_e').checked,et:set.querySelector('#zk_et').value||'17:00'});
+  if(t.id==='adhOn'){
+    localStorage.setItem('adhan-on',t.checked?'1':'0');
+    /* إشعار الأذان اللي جاي من OneSignal ماشي بعلامة المدينة */
+    const id=load('city');OneSignalDeferred.push(o=>t.checked&&id?o.User.addTag('city',id):o.User.removeTag('city'));
+    if(!t.checked&&window.adhanAu)window.adhanAu.pause();
+  }
+  else if(t.id.startsWith('zk_'))put('azkar',{m:set.querySelector('#zk_m').checked,mt:set.querySelector('#zk_mt').value||'07:00',e:set.querySelector('#zk_e').checked,et:set.querySelector('#zk_et').value||'17:00'});
   else if(t.id.startsWith('sal'))put('salawat',{on:set.querySelector('#salOn').checked,every:+set.querySelector('#salEvery').value,from:set.querySelector('#salFrom').value||'08:00',to:set.querySelector('#salTo').value||'02:00'});
   else put('ward',{on:set.querySelector('#wardOn').checked,time:set.querySelector('#wardTime').value||'21:00'});
   done='';otherKey='';
