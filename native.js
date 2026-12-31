@@ -57,7 +57,8 @@ const ch=async type=>{
   if(v!=='default')o.sound=v+'.mp3';
   await L.createChannel(o);return o.id;
 };
-const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?[c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama'),localStorage.getItem('adj')])].join('|'):''};
+const key=()=>{const c=cities.find(x=>x.id==load('city'));return c?['zikr1',c.id,JSON.stringify(here),new Date().toDateString(),JSON.stringify([snd(),sal(),Object.keys(names).map(n=>localStorage.getItem('cust-'+n)),localStorage.getItem('iqama'),localStorage.getItem('cust-iqama'),localStorage.getItem('adj')])].join('|'):''};
+const AZKAR=[['تسبيح 📿','سبحان الله وبحمده، سبحان الله العظيم'],['حمد 🤍','الحمد لله رب العالمين'],['ذكر ✨','لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'],['استغفار 🌿','أستغفر الله العظيم وأتوب إليه'],['دعاء 🤲','اللهم إني أسألك الهدى والتقى والعفاف والغنى'],['ذكر ✨','لا حول ولا قوة إلا بالله'],['دعاء 🤲','ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار'],['تكبير ☝️','الله أكبر كبيرًا، والحمد لله كثيرًا'],['دعاء 🤲','يا مقلب القلوب ثبت قلبي على دينك']];
 async function plan(ask){
   if(busy)return;busy=true;
   try{
@@ -85,10 +86,11 @@ async function plan(ask){
     }
     /* من امتى لامتى: لو «لحد» قبل «من» يبقى بيعدي نص الليل */
     const mins=v=>{const[h,m]=v.split(':').map(Number);return h*60+m},from=mins(sal().from),till=mins(sal().to),to=till>from?till:till+1440;
+    await L.createChannel({id:'c_zikr',name:'أذكار وأدعية',importance:5,visibility:1});
     let count=0; /* الأندرويد بيقبل 500 منبه بس */
     for(let i=-1;i<3&&sal().on;i++)for(let t=from,k=0;t<=to&&count<400;t+=every,k++){
       const at=new Date();at.setDate(at.getDate()+i);at.setHours(Math.floor(t/60),t%60,0,0);
-      if(at>new Date()&&!adhans.some(a=>at-a>=-10*60000&&at-a<=30*60000)){count++;list.push({id:10000+(i+1)*2000+k,title:'صلِّ على محمد ﷺ',body:'اللهم صلِّ وسلم على نبينا محمد',channelId:sCh,schedule:{at,allowWhileIdle:true}})}
+      if(at>new Date()&&!adhans.some(a=>at-a>=-10*60000&&at-a<=30*60000)){count++;const z=k%2?AZKAR[((k-1)/2)%AZKAR.length]:null;list.push({id:10000+(i+1)*2000+k,title:z?z[0]:'صلِّ على محمد ﷺ',body:z?z[1]:'اللهم صلِّ وسلم على نبينا محمد',channelId:z?'c_zikr':sCh,schedule:{at,allowWhileIdle:true}})}
     }
     const old=(await L.getPending()).notifications;
     const mine=old.filter(n=>n.id<900000);
