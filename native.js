@@ -68,7 +68,9 @@ async function plan(ask){
     if(p.display!=='granted'){if(ask)alert('لازم تسمح بالإشعارات من إعدادات الموبايل.');return}
     const c=cities.find(x=>x.id==load('city'));
     if(!c){if(ask)alert('اختار مدينتك الأول.');return}
-    const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),dCh=DAY_SND?await ch('adhan2'):aCh,every=sal().every;
+    const k=key(),pos=here||c,list=[],aCh=await ch('adhan'),sCh=await ch('salah'),dCh=DAY_SND?await ch('adhan2'):'c_adhan_rest',every=sal().every;
+    /* نسخة التطبيق اللي فيها صوت واحد: قناة لوحدها لباقي الصلوات عشان متأذنش بأذان الفجر */
+    if(!DAY_SND)await L.createChannel({id:'c_adhan_rest',name:'أذان باقي الصلوات',importance:5,visibility:1});
     const own={};
     for(const n of Object.keys(names)){if(!localStorage.getItem('cust-'+n))continue;own[n]='c_p_'+n;await L.createChannel({id:own[n],name:'أذان '+names[n]+' (بتاعي)',importance:5,visibility:1,sound:(DAY_SND&&n!=='Fajr'?snd().adhan2:snd().adhan)+'.mp3'})}
     const iq=window.iqamaCfg(),ownIq=!!localStorage.getItem('cust-iqama'),iCh=ownIq?'c_iq_own':'c_iq',adhans=[];
@@ -82,7 +84,7 @@ async function plan(ask){
         adhans.push(+at);
         const later=new Date(+at+iq[n]*60000);
         if(iq.on&&later>new Date())list.push({id:30000+i*10+j,title:'حان وقت إقامة '+names[n],body:c.n,channelId:iCh,schedule:{at:later,allowWhileIdle:true}});
-        if(adhOn()&&at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:own[n]||(n==='Fajr'?aCh:dCh),adhan:true,schedule:{at,allowWhileIdle:true}});
+        if(adhOn()&&at>new Date())list.push({id:i*10+j+1,title:'حان الآن أذان '+names[n],body:c.n,channelId:n==='Fajr'?own[n]||aCh:(DAY_SND&&own[n])||dCh,adhan:true,schedule:{at,allowWhileIdle:true}});
       });
     }
     /* من امتى لامتى: لو «لحد» قبل «من» يبقى بيعدي نص الليل */
